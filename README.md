@@ -136,6 +136,8 @@ The approved reporting run attempted 13 unscored articles in three free-tier Gem
 
 The approved Yahoo refresh verified all five KRX closing bars on 8 December using post-cutoff daily bars and matching regular-session quotes whose timestamps had reached the scheduled close. These inputs were isolated from the training price files. The prior-close forecasts for 9 December were frozen before the KRX session opened, with no sentiment inputs. HKEX did not pass the same timestamp check. The close check uses one provider and does not independently certify exchange record revisions.
 
+The scheduled session cutoff establishes when a bar can be checked. The immutable forecast freeze is the conservative upper bound on data actually available to the forecast, including observations retrieved after the scheduled cutoff. The comparison CSV records that input cutoff without changing older snapshots.
+
 The optional experimental sensitivity in `src/prediction/news_scenario.py` uses only scored news known at the forecast cutoff. For scores $s_i$ and relevance weights $w_i$ from the preceding ten days, its news score is $S=\sum_i w_i s_i/\sum_i w_i$. Its scenario close is $P_{baseline}(1 + bS/10000)$, where $b$ is an **uncalibrated** user-supplied sensitivity in basis points. The script leaves the scenario unavailable if no eligible score exists. No coefficient was selected for this submission, and no scenario accuracy or backtest is claimed.
 
 The local Git commit includes source, configuration, tests, report generation code, and documentation. It excludes the supplied assignment, provider datasets, generated reports and model artifacts, and credentials. Retain separately authorized data and model files locally when running or demonstrating the project.

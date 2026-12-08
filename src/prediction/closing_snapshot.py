@@ -93,8 +93,11 @@ def main():
     predictions = forecast(pd.concat(feature_rows), verified, manifest, ROOT / "models",
                            latest_context(output / "sentiment.csv", now), "price_only")
     predictions["sentiment_inputs_used"] = "none"
-    records = predictions.to_dict("records")
     frozen_at = pd.Timestamp.now(tz="UTC")
+    # The scheduled cutoff establishes session eligibility. Observation can occur later.
+    # Use the actual freeze as the conservative upper bound on inputs consumed.
+    predictions["input_data_cutoff_utc"] = frozen_at
+    records = predictions.to_dict("records")
     if any(timing_for(row, frozen_at, verified) != "prospective" for row in records):
         print("Forecast window elapsed; no prospective forecasts were frozen.")
         return 1

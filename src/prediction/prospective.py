@@ -20,7 +20,7 @@ DEFAULT_LEDGER = ROOT / "data/processed/forecast_snapshots"
 REQUIRED = ("ticker", "latest_completed_date", "forecast_cutoff_utc",
             "forecast_date", "predicted_next_close", "model_type")
 COMPARISON_FIELDS = [
-    "snapshot_id", "frozen_at_utc", "ticker", "forecast_date", "model_type", "timing",
+    "snapshot_id", "frozen_at_utc", "input_data_cutoff_utc", "ticker", "forecast_date", "model_type", "timing",
     "predicted_close", "actual_close", "actual_observed_at_utc", "abs_error",
     "abs_percentage_error", "outcome_status",
 ]
@@ -106,6 +106,9 @@ def compare_forecasts(ledger, prices_dir, stocks, checked_at):
             timing = timing_for(row, frozen, stocks)
             if timing != row["timing"]:
                 raise ValueError("snapshot timing classification does not match the exchange calendar")
+            input_cutoff = utc(row["input_data_cutoff_utc"]) if row.get("input_data_cutoff_utc") else frozen
+            if input_cutoff > frozen:
+                raise ValueError("snapshot inputs cannot postdate the freeze")
             if ticker not in actuals:
                 file = prices_dir / f"{ticker}.csv"
                 if file.is_file():
@@ -128,6 +131,7 @@ def compare_forecasts(ledger, prices_dir, stocks, checked_at):
             error = abs(predicted - close) if close is not None else None
             comparisons.append({
                 "snapshot_id": snapshot["snapshot_id"], "frozen_at_utc": frozen, "ticker": ticker,
+                "input_data_cutoff_utc": input_cutoff,
                 "forecast_date": target, "model_type": row["model_type"], "timing": timing,
                 "predicted_close": predicted, "actual_close": close, "actual_observed_at_utc": observed,
                 "abs_error": error, "abs_percentage_error": 100 * error / close if close is not None else None,

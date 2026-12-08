@@ -67,6 +67,7 @@ def test_comparison_uses_exact_session_and_only_completed_outcomes(tmp_path, sam
     assert pending.outcome_status.tolist() == ["awaiting_completed_close"]
     matched = compare_forecasts(ledger, prices, stocks, "2026-12-09T02:00Z")
     assert matched.timing.tolist() == ["prospective"]
+    assert matched.input_data_cutoff_utc.tolist() == [pd.Timestamp("2026-12-07T09:00:00Z")]
     assert matched.actual_close.tolist() == [105]
     assert matched.abs_error.tolist() == [3]
     assert matched.abs_percentage_error.iloc[0] == pytest.approx(300 / 105)
