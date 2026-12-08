@@ -1,0 +1,28 @@
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Supplied assignment and local data/report artifacts stay outside the submission commit.
+/assignment.docx
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated data, models, and reports
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/*
+!/data/processed/.gitkeep
+/models/*
+!/models/.gitkeep
+/reports/*
+!/reports/.gitkeep
+!/reports/source_feasibility.md
+!/reports/assignment_compliance.md

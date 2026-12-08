@@ -1,0 +1,70 @@
+{
+  "exchanges": {
+    "HKEX": {
+      "market": "Hong Kong",
+      "timezone": "Asia/Hong_Kong",
+      "currency": "HKD",
+      "local_language": "zh-Hant",
+      "stocks": [
+        {
+          "ticker": "0700.HK",
+          "name": "Tencent",
+          "keywords": {"en": ["Tencent", "Tencent Holdings"], "zh-Hant": ["騰訊", "騰訊控股"]}
+        },
+        {
+          "ticker": "9988.HK",
+          "name": "Alibaba",
+          "keywords": {"en": ["Alibaba", "Alibaba Group"], "zh-Hant": ["阿里巴巴", "阿里巴巴集團"]}
+        },
+        {
+          "ticker": "1810.HK",
+          "name": "Xiaomi",
+          "keywords": {"en": ["Xiaomi", "Xiaomi Corporation"], "zh-Hant": ["小米", "小米集團"]}
+        },
+        {
+          "ticker": "1211.HK",
+          "name": "BYD",
+          "keywords": {"en": ["BYD", "BYD Company"], "zh-Hant": ["比亞迪", "比亞迪股份"]}
+        },
+        {
+          "ticker": "0005.HK",
+          "name": "HSBC",
+          "keywords": {"en": ["HSBC", "HSBC Holdings"], "zh-Hant": ["滙豐", "匯豐", "滙豐控股"]}
+        }
+      ]
+    },
+    "KRX": {
+      "market": "South Korea",
+      "timezone": "Asia/Seoul",
+      "currency": "KRW",
+      "local_language": "ko",
+      "stocks": [
+        {
+          "ticker": "005930.KS",
+          "name": "Samsung Electronics",
+          "keywords": {"en": ["Samsung Electronics"], "ko": ["삼성전자"]}
+        },
+        {
+          "ticker": "000660.KS",
+          "name": "SK Hynix",
+          "keywords": {"en": ["SK Hynix", "SK hynix Inc."], "ko": ["SK하이닉스", "에스케이하이닉스"]}
+        },
+        {
+          "ticker": "005380.KS",
+          "name": "Hyundai Motor",
+          "keywords": {"en": ["Hyundai Motor", "Hyundai Motor Company"], "ko": ["현대차", "현대자동차"]}
+        },
+        {
+          "ticker": "066570.KS",
+          "name": "LG Electronics",
+          "keywords": {"en": ["LG Electronics"], "ko": ["LG전자", "엘지전자"]}
+        },
+        {
+          "ticker": "000270.KS",
+          "name": "Kia",
+          "keywords": {"en": ["Kia", "Kia Corporation"], "ko": ["기아", "기아자동차"]}
+        }
+      ]
+    }
+  }
+}
