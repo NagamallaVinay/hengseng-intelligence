@@ -7,7 +7,7 @@ function stock(ticker: string, close: number | null): Stock {
   return {
     ticker, name: ticker === "0700.HK" ? "Tencent" : "Example", exchange: "HKEX",
     currency: "HKD", timezone: "Asia/Hong_Kong",
-    latest_bar: { trading_date: "2026-12-07", scheduled_close_at: null, close },
+    latest_bar: { trading_date: "2026-12-07", scheduled_close_at: null, open: null, high: null, low: null, volume: null, close },
     news_sentiment: null, social_sentiment: null, forecast: null, price_change_pct: null, position: null,
     coverage: { news_mentions: 0, social_mentions: 0, news_scored: 0, social_scored: 0,
       aligned_news_rows: null, aligned_social_rows: null },

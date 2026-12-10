@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowDownUp, ArrowUp, Search } from "lucide-react";
+import { ArrowDown, ArrowDownUp, ArrowUp, Minus, Search } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { divergingBar } from "@/utils/charts";
 import type { Stock } from "@/types/api";
 import { filterStocks, localTime, percent, price, session, signed, sortStocks, type StockSort } from "@/utils/market";
 
@@ -30,6 +31,7 @@ export function StockWatchlist({ stocks, explorer = false }: { stocks: Stock[]; 
   const heading = explorer ? "Tracked stocks" : "Market Watchlist";
   const ranking = rankings.find((item) => item.key === sort.key && sort.descending);
   const rows = sortStocks(filterStocks(stocks, query), sort.key, sort.descending);
+  const mostMentions = Math.max(1, ...rows.map(({ coverage }) => coverage.news_mentions + coverage.social_mentions));
 
   return (
     <section className="panel watchlist" aria-labelledby="watchlist-heading">
@@ -63,16 +65,22 @@ export function StockWatchlist({ stocks, explorer = false }: { stocks: Stock[]; 
               }))}>{label}<Icon size={13} aria-hidden="true" /></Button>
             </th>;
           })}</tr></thead>
-          <tbody>{rows.map((stock) => {
+          <tbody>{rows.map((stock, index) => {
             const target = `/stocks/${stock.ticker}`;
             const sentiment = stock.news_sentiment;
             const forecast = stock.forecast;
             const change = forecast?.predicted_change_pct;
+            const closeChange = stock.price_change_pct;
+            const closeDirection = closeChange == null || closeChange === 0 ? "neutral" : closeChange > 0 ? "positive" : "negative";
+            const ChangeIcon = closeDirection === "positive" ? ArrowUp : closeDirection === "negative" ? ArrowDown : Minus;
+            const mentions = stock.coverage.news_mentions + stock.coverage.social_mentions;
+            const predicted = forecast?.predicted_direction;
             const direction = change == null || change === 0 ? undefined : change > 0 ? "positive" : "negative";
             return <tr key={stock.ticker} onClick={(event) => {
               if (!(event.target instanceof Element && event.target.closest("a"))) navigate(target);
             }}>
-              <th scope="row"><Link className="stock-link" to={target}>{stock.name}</Link></th>
+              <th scope="row"><Link className="stock-link" to={target}>{stock.name}</Link>
+                {explorer && ranking && <small className="rank-index">Rank position {index + 1}</small>}</th>
               <td className="ticker">{stock.ticker}</td>
               <td><span className="exchange-pill">{stock.exchange}</span></td>
               <td className="number">
@@ -82,15 +90,35 @@ export function StockWatchlist({ stocks, explorer = false }: { stocks: Stock[]; 
                   : session(stock.latest_bar.trading_date)}</small>}
               </td>
               {explorer && <>
-                <td className="number">{percent(stock.price_change_pct)}</td>
-                <td className="number">{stock.coverage.news_mentions}</td>
+                <td className="number" data-direction={closeDirection}>
+                  <span className="change-indicator">
+                    {closeChange != null && <ChangeIcon size={13} aria-hidden="true" />}
+                    {percent(closeChange)}{closeChange === 0 && <small>Unchanged</small>}
+                  </span>
+                </td>
+                <td className="number">{stock.coverage.news_mentions}
+                  {ranking?.key === "mentions" && <small className="rank-mentions">
+                    <meter min={0} max={mostMentions} value={mentions} aria-label="Combined mentions" />{mentions} total
+                  </small>}
+                </td>
                 <td className="number">{stock.coverage.social_mentions}</td>
               </>}
               <td><span className="sentiment-pill" data-mood={sentiment?.label ?? "unavailable"}>
                 {sentiment ? `${sentiment.label} ${signed(sentiment.score)}` : "Unavailable"}
-              </span></td>
+              </span>
+                {explorer && ranking?.key === "sentiment" && sentiment && <span className="rank-track" aria-hidden="true">
+                  <i data-mood={sentiment.label} style={divergingBar(sentiment.score)} />
+                </span>}
+              </td>
               {explorer ? <>
-                <td className="capitalize">{forecast?.predicted_direction === "neutral" ? "Flat" : forecast?.predicted_direction ?? "Unavailable"}</td>
+                <td className="capitalize">
+                  <span className="change-indicator" data-direction={predicted === "up" ? "positive" : predicted === "down" ? "negative" : "neutral"}>
+                    {predicted === "up" ? <ArrowUp size={13} aria-hidden="true" /> : predicted === "down"
+                      ? <ArrowDown size={13} aria-hidden="true" /> : predicted === "neutral" && <Minus size={13} aria-hidden="true" />}
+                    {predicted === "neutral" ? "Flat" : predicted ?? "Unavailable"}
+                  </span>
+                  {forecast?.model_type === "naive" && <small>Prior-close baseline</small>}
+                </td>
                 <td>{forecast ? "Saved" : "Unavailable"}</td>
               </> : <>
               <td className="number"><span className={!forecast ? "muted" : undefined}>

@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 
 export const TooltipProvider = Tooltip.Provider;
 
-export function Hint({ text, children }: { text: string; children: ReactNode }) {
+export function Hint({ text, children, side = "right" }: { text: ReactNode; children: ReactNode; side?: "right" | "top" }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side="right" sideOffset={9} className="tooltip">
+        <Tooltip.Content side={side} sideOffset={9} className="tooltip">
           {text}
           <Tooltip.Arrow className="tooltip-arrow" />
         </Tooltip.Content>

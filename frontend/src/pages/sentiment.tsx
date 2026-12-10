@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArticleEvidence, DataTable, SentimentPill, StockPicker, SummaryCard } from "@/components/research";
 import { ErrorState, Loading } from "@/components/states";
 import { useSentiment, useStocks } from "@/hooks/use-research";
+import { divergingBar } from "@/utils/charts";
 import { useExchange } from "@/layouts/app-layout";
 
 const labels = ["positive", "negative", "neutral", "unavailable"] as const;
@@ -43,6 +44,38 @@ export function SentimentIntelligence() {
       <section className="panel" aria-labelledby="sentiment-distribution">
         <div className="panel-header"><div><h2 id="sentiment-distribution">Sentiment distribution</h2>
           <p>One latest saved score per asset and source</p></div></div>
+        <div className="distribution-grid">
+          {(["news", "social"] as const).map((kind) => {
+            const buckets = labels.map((label) => ({
+              label, total: rows.filter((row) => (row[kind]?.label ?? "unavailable") === label).length,
+            }));
+            return <div key={kind} className="distribution-card">
+              <h3>{kind === "news" ? "News distribution" : "Social distribution"}</h3>
+              {kind === "social" && count("social_mentions") === 0
+                ? <p className="muted">Social sentiment is unavailable because no posts have been collected.</p>
+                : <>
+                  <p className="muted">Share of {rows.length} tracked assets</p>
+                  <div className="stacked-track" aria-hidden="true">{buckets.map(({ label, total }) =>
+                    <i key={label} data-mood={label} style={{ flex: total }} />)}</div>
+                  <ul className="distribution-key">{buckets.map(({ label, total }) => <li key={label}>
+                    <i data-mood={label} aria-hidden="true" /><span className="capitalize">{label}</span>
+                    <strong>{total} / {rows.length} ({(100 * total / rows.length).toFixed(1)}%)</strong>
+                  </li>)}</ul>
+                </>}
+            </div>;
+          })}
+          <div className="distribution-card">
+            <h3>News article coverage</h3>
+            {count("news_mentions") > 0 ? <>
+              <p className="muted">{count("news_mentions")} saved articles across selected assets</p>
+              <div className="stacked-track" aria-hidden="true">
+                <i data-mood="positive" style={{ flex: count("news_scored") }} />
+                <i data-mood="unavailable" style={{ flex: count("news_mentions") - count("news_scored") }} />
+              </div>
+              <p>{count("news_scored")} scored / {count("news_mentions") - count("news_scored")} unscored</p>
+            </> : <p className="muted">No saved articles in this selection.</p>}
+          </div>
+        </div>
         <DataTable label="Sentiment distribution" columns={["Source", "Positive", "Negative", "Neutral", "Unavailable"]}>
           {(["news", "social"] as const).map((kind) => <tr key={kind}>
             <th scope="row" className="capitalize">{kind}</th>
@@ -60,6 +93,26 @@ export function SentimentIntelligence() {
             <option value="news">News</option><option value="social">Social</option>
           </select></label>
         </div>
+        {rows.some((row) => row[source] != null) && (source === "news" || count("social_mentions") > 0)
+          ? <figure className="sentiment-ranking-figure" aria-label="Diverging asset sentiment scores">
+            <div className="sentiment-chart-axis" aria-hidden="true"><span>&minus;1</span><span>0</span><span>+1</span></div>
+            <ol className="sentiment-bars">
+              {rows.flatMap((row) => {
+                const score = row[source];
+                const stock = stocks.find((item) => item.ticker === row.ticker);
+                if (!score) return [];
+                return [<li key={row.ticker}>
+                  <Link to={`/stocks/${row.ticker}`} className="stock-link">{stock?.name ?? row.ticker}</Link>
+                  <div className="rank-track" aria-hidden="true">
+                    <i data-mood={score.score > 0 ? "positive" : score.score < 0 ? "negative" : "neutral"}
+                      style={divergingBar(score.score)} />
+                  </div>
+                  <strong>{score.score > 0 ? "+" : ""}{score.score}</strong>
+                </li>];
+              })}
+            </ol>
+          </figure>
+          : <p className="table-note">No scored {source === "social" ? "social evidence" : "news evidence"} to chart for this selection.</p>}
         <DataTable label="Sentiment ranking" columns={["Company", "Exchange", "News score", "Social score", "News scored / saved", "Social scored / saved"]}>
           {rows.map((row) => {
             const stock = stocks.find((item) => item.ticker === row.ticker);

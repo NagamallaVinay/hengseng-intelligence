@@ -50,11 +50,12 @@ test("connects to the local API, filters the market, sorts and opens a stock", a
 
 test("applies Light, Dark and System before paint and persists each selection", async ({ page }, testInfo) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.route("**/src/main.tsx", (route) => route.abort(), { times: 1 });
+  await page.route("**/src/main.tsx*", (route) => route.abort());
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.locator("#root")).toBeEmpty();
   await expect(page.locator("html")).toHaveCSS("background-color", "rgb(241, 245, 249)");
+  await page.unroute("**/src/main.tsx*");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Market Watchlist" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Market Performance" })).toBeVisible();
@@ -175,9 +176,9 @@ test("opens each Phase 9B route and preserves exchange filters with browser hist
   await expect(page.getByRole("heading", { name: "Holdout evaluation by stock" })).toBeVisible();
 
   await page.getByRole("link", { name: "Data Sources", exact: true }).click();
-  const providers = page.getByRole("table", { name: "Providers" });
+  const providers = page.getByRole("region", { name: "Providers" });
   for (const provider of ["Yahoo Finance", "Apify", "Exa", "Gemini"]) {
-    await expect(providers.getByRole("rowheader", { name: provider })).toBeVisible();
+    await expect(providers.getByRole("heading", { name: provider })).toBeVisible();
   }
 });
 

@@ -29,7 +29,7 @@ export const api = {
   stock: (ticker: string, signal: AbortSignal) =>
     request<Stock>(`/stocks/${encodeURIComponent(ticker)}`, signal),
   history: (ticker: string, signal: AbortSignal) =>
-    request<History>(`/stocks/${encodeURIComponent(ticker)}/history`, signal),
+    request<History>(`/stocks/${encodeURIComponent(ticker)}/history?limit=1000`, signal),
   articles: (ticker: string, signal: AbortSignal) =>
     request<Article[]>(`/stocks/${encodeURIComponent(ticker)}/news?limit=100`, signal),
   sentiment: (exchange: ExchangeFilter, signal: AbortSignal) =>

@@ -28,6 +28,16 @@ export function MarketExplorer() {
   </div>;
 }
 
+function StatusChip({ status }: { status: string }) {
+  const normalized = status.toLowerCase();
+  let tone = "pending";
+  if (normalized.includes("blocked")) tone = "blocked";
+  else if (normalized.includes("unavailable") || normalized.includes("incomplete")) tone = "unavailable";
+  else if (normalized.includes("pilot")) tone = "pilot";
+  else if (["complete", "saved", "evaluated", "dashboard available", "price-only complete"].includes(normalized)) tone = "complete";
+  return <span className="status-chip" data-status={tone}>{status}</span>;
+}
+
 export function DataSources() {
   const query = useDataSources();
   return <div className="page">
@@ -38,16 +48,19 @@ export function DataSources() {
       <section className="panel" aria-labelledby="provider-heading">
         <div className="panel-header"><div><h2 id="provider-heading">Providers</h2>
           <p>Coverage reflects local artifacts. Connection status is unverified.</p></div></div>
-        <div className="table-scroll" role="region" aria-label="Providers table" tabIndex={0}>
-          <table className="status-table" aria-labelledby="provider-heading">
-            <thead><tr><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Coverage</th><th scope="col">Latest saved activity</th><th scope="col">Role and limitations</th><th scope="col">Recorded usage</th></tr></thead>
-            <tbody>{query.data.sources.map(({ provider, status, detail, asset_count, record_count, exchanges, last_observed_at_utc, usage }) => <tr key={provider}>
-              <th scope="row">{provider}</th><td>{status}</td>
-              <td>{record_count.toLocaleString()} records across {asset_count} assets
-                <small>{exchanges.join(", ") || "No exchange coverage"}</small></td>
-              <td>{utcTime(last_observed_at_utc)}</td><td>{detail}</td><td>{usage ?? "Unavailable"}</td>
-            </tr>)}</tbody>
-          </table>
+        <div className="provider-grid">
+          {query.data.sources.map(({ provider, status, detail, asset_count, record_count, exchanges, last_observed_at_utc, usage }) =>
+            <article className="provider-card" key={provider}>
+              <header><h3>{provider}</h3><StatusChip status={status} /></header>
+              <p>{detail}</p>
+              <dl>
+                <div><dt>Saved records</dt><dd>{record_count.toLocaleString()} across {asset_count} assets</dd></div>
+                <div><dt>Exchanges</dt><dd>{exchanges.join(", ") || "Unavailable"}</dd></div>
+                <div><dt>Latest saved activity</dt><dd>{utcTime(last_observed_at_utc)}</dd></div>
+                <div><dt>Last recorded run</dt><dd>{usage ?? "Unavailable"}</dd></div>
+                <div><dt>Cumulative provider usage</dt><dd>Unavailable</dd></div>
+              </dl>
+            </article>)}
         </div>
       </section>
       <section className="panel" aria-labelledby="assignment-heading">
@@ -56,7 +69,7 @@ export function DataSources() {
           <table className="status-table" aria-labelledby="assignment-heading">
             <thead><tr><th scope="col">Requirement</th><th scope="col">Status</th></tr></thead>
             <tbody>{query.data.assignment.map(({ requirement, status }) => <tr key={requirement}>
-              <th scope="row">{requirement}</th><td>{status}</td>
+              <th scope="row">{requirement}</th><td><StatusChip status={status} /></td>
             </tr>)}</tbody>
           </table>
         </div>
@@ -74,7 +87,7 @@ export function StockAnalysis() {
   const history = useHistory(selected);
   const data = stock.data;
   const forecast = data?.forecast;
-  const points = history.data?.bars.filter((bar) => bar.close !== null) ?? [];
+  const points = history.data?.bars ?? [];
   return <div className="page">
     <div className="page-heading"><h1>{data?.name ?? "Stock Analysis"}</h1>
       {data && <p>{data.ticker} &middot; {data.exchange} &middot; {data.currency}</p>}
@@ -101,14 +114,13 @@ export function StockAnalysis() {
           detail={forecast && session(forecast.forecast_date)} />
       </section>
       <section className="panel" aria-labelledby="stock-history">
-        <div className="panel-header"><div><h2 id="stock-history">Completed closing prices</h2>
-          <p>{data.currency}{points.length > 0 && <> &middot; {session(points[0].trading_date)} &ndash; {session(points.at(-1)?.trading_date)}</>}</p>
+        <div className="panel-header"><div><h2 id="stock-history">Completed closing prices</h2><p>{data.currency} &middot; Saved trading sessions</p>
         </div></div>
         {history.isPending && <div className="skeleton loading-chart" role="status" aria-label="Loading recent closes" />}
         {history.isError && <ErrorState retry={() => void history.refetch()} />}
         {history.isSuccess && (points.length
           ? <Suspense fallback={<div className="skeleton loading-chart" role="status" aria-label="Loading stock chart" />}>
-            <StockHistoryChart points={points} currency={data.currency} />
+            <StockHistoryChart key={data.ticker} points={points} currency={data.currency} forecast={forecast} />
           </Suspense>
           : <p className="empty-state">No completed history has been saved for this stock.</p>)}
       </section>

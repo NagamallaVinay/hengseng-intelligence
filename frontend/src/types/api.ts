@@ -47,7 +47,11 @@ export interface Forecast {
 export interface Bar {
   trading_date: string;
   scheduled_close_at: string | null;
+  open: number | null;
+  high: number | null;
+  low: number | null;
   close: number | null;
+  volume: number | null;
 }
 
 export interface Stock {

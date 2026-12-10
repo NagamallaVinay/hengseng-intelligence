@@ -4,12 +4,30 @@ import { DataTable, StockPicker } from "@/components/research";
 import { ErrorState, Loading } from "@/components/states";
 import { useModels, useStocks } from "@/hooks/use-research";
 import type { ModelMetric } from "@/types/api";
+import { historyRanges, inHistoryRange, type HistoryRange } from "@/utils/charts";
+import { Button } from "@/components/ui/button";
 import { modelName, session } from "@/utils/market";
 
 const HoldoutChart = lazy(() => import("@/components/holdout-chart"));
 
 function metric(value: number | null | undefined, suffix = "") {
   return value == null ? "Unavailable" : `${value.toLocaleString("en", { maximumFractionDigits: 3 })}${suffix}`;
+}
+
+function MetricChart({ title, values, minimumScale = 0 }: {
+  title: string; values: { model: string; value: number | null }[]; minimumScale?: number;
+}) {
+  const max = Math.max(minimumScale, ...values.map(({ value }) => value ?? 0), 0.01);
+  return <figure className="metric-figure" aria-label={title}>
+    <figcaption>{title}</figcaption>
+    {values.some(({ value }) => value != null) ? <ul className="metric-bars">
+      {values.map(({ model, value }) => <li key={model}>
+        <span>{modelName(model)}</span>
+        <div className="metric-track" aria-hidden="true">{value != null && <i style={{ width: `${100 * value / max}%` }} />}</div>
+        <strong>{metric(value, "%")}</strong>
+      </li>)}
+    </ul> : <p className="muted">No saved metric values.</p>}
+  </figure>;
 }
 
 function HoldoutTable({ title, rows, macro }: { title: string; rows: ModelMetric[]; macro?: boolean }) {
@@ -29,6 +47,7 @@ export function ModelPerformance() {
   const universe = useStocks();
   const [selected, setSelected] = useState<string>();
   const [model, setModel] = useState<string>();
+  const [range, setRange] = useState<HistoryRange>("All");
   const stocks = universe.data ?? [];
   const ticker = selected ?? stocks[0]?.ticker;
   const query = useModels(ticker);
@@ -44,12 +63,21 @@ export function ModelPerformance() {
       : "The saved selection criterion is validation ticker-macro MAPE."
     : "";
   const macro = data?.metrics.filter((row) => row.scope === "ticker_macro") ?? [];
+  const priceMetrics = macro.filter((row) => row.variant === "price_only");
+  const baseline = priceMetrics.find(({ model }) => model === "naive");
+  const holdoutMetrics = [
+    { title: "Historical holdout MAPE", key: "mape_pct" },
+    { title: "Directional accuracy", key: "direction_accuracy_pct", scale: 100 },
+    { title: "Normalized MAE", key: "mae_pct_of_prior_close" },
+    { title: "Normalized RMSE", key: "rmse_pct_of_prior_close" },
+  ] as const;
   const tickerMetrics = data?.metrics.filter((row) => row.scope === "ticker" && row.ticker === ticker) ?? [];
   const models = [...new Set(data?.holdout.filter((row) => row.variant === "price_only").map((row) => row.model))];
   const activeModel = model && models.includes(model) ? model
     : data?.selected_price_model && models.includes(data.selected_price_model) ? data.selected_price_model : models[0];
-  const points = data?.holdout.filter((row) => row.variant === "price_only" && row.model === activeModel)
+  const predictions = data?.holdout.filter((row) => row.variant === "price_only" && row.model === activeModel)
     .sort((a, b) => a.trading_date.localeCompare(b.trading_date)) ?? [];
+  const points = inHistoryRange(predictions, range);
   const currency = stocks.find((stock) => stock.ticker === ticker)?.currency;
 
   return <div className="page">
@@ -66,6 +94,10 @@ export function ModelPerformance() {
       <section className="panel" aria-labelledby="validation-heading">
         <div className="panel-header"><div><h2 id="validation-heading">Model comparison and validation</h2>
           <p>Selected price model &middot; {modelName(data.selected_price_model)}</p></div></div>
+        <div className="metric-grid">
+          <MetricChart title="Validation MAPE" values={best.filter((row) => row.variant === "price_only")
+            .map((row) => ({ model: row.model, value: row.validation_mape_pct }))} />
+        </div>
         {best.length ? <DataTable label="Validation results" columns={["Model", "Variant", "Validation samples", "Best validation MAPE"]}>
           {best.map((row) => <tr key={`${row.variant}-${row.model}`}>
             <th scope="row">{modelName(row.model)}{winner === row && <small>Lowest price-only validation MAPE</small>}</th>
@@ -79,6 +111,15 @@ export function ModelPerformance() {
       <section className="panel" aria-labelledby="holdout-overall">
         <div className="panel-header"><div><h2 id="holdout-overall">Historical holdout results</h2>
           <p>Aggregate across assets</p></div></div>
+        <div className="metric-grid">
+          {holdoutMetrics.map((item) => <MetricChart key={item.key} title={item.title}
+            minimumScale={"scale" in item ? item.scale : undefined}
+            values={priceMetrics.map((row) => ({ model: row.model, value: row[item.key] }))} />)}
+        </div>
+        {baseline?.direction_accuracy_pct != null && <p className="model-note">
+          The prior-close baseline had {metric(baseline.direction_accuracy_pct, "%")} directional accuracy on the historical holdout.
+          Price error measures the distance between closes. Directional accuracy measures how often the forecast correctly identified up, down or flat.
+        </p>}
         <HoldoutTable title="Aggregate holdout metrics" rows={macro} macro />
         <p className="table-note">Normalized MAE and RMSE express errors as percentages of the prior close.
           Direction accuracy compares up, down and flat. Holdout sessions occur after the validation period.</p>
@@ -89,6 +130,10 @@ export function ModelPerformance() {
           <label>Model <select aria-label="Model" value={activeModel} onChange={(event) => setModel(event.target.value)}>
             {models.map((item) => <option key={item} value={item}>{modelName(item)}</option>)}
           </select></label>
+          <div className="segmented" role="group" aria-label="Holdout history range">
+            {historyRanges.map((item) => <Button key={item} variant="ghost" size="compact" aria-pressed={range === item}
+              onClick={() => setRange(item)}>{item}</Button>)}
+          </div>
         </div>}
         {points.length && currency ? <>
           <p className="table-note">{points.length} predictions by source session &middot; {session(points[0].trading_date)} &ndash; {session(points.at(-1)?.trading_date)}</p>
