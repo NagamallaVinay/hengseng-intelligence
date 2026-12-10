@@ -4,6 +4,7 @@ import { SentimentHeatmap } from "@/components/sentiment-heatmap";
 import { ErrorState, Loading } from "@/components/states";
 import { StockWatchlist } from "@/components/watchlist";
 import { useOverview } from "@/hooks/use-research";
+import { session } from "@/utils/market";
 import { useExchange } from "@/layouts/app-layout";
 
 const MarketChart = lazy(() => import("@/components/market-chart"));
@@ -38,6 +39,11 @@ export function MarketOverview() {
           </Suspense>
           <SentimentHeatmap stocks={data.stocks} />
         </div>
+        <p className="overview-freshness muted">Latest saved closes by exchange
+          {data.freshness.map((market) => <span key={market.exchange}>
+            {market.exchange} {session(market.latest_session)}
+          </span>)}
+        </p>
         <StockWatchlist stocks={data.stocks} />
       </>}
     </div>

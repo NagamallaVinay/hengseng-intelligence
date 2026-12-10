@@ -7,6 +7,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLayout } from "@/layouts/app-layout";
 import { MarketOverview } from "@/pages/overview";
 import { DataSources, MarketExplorer, PageFoundation, StockAnalysis } from "@/pages/foundations";
+import { PriceForecasts } from "@/pages/forecasts";
+import { ModelPerformance } from "@/pages/models";
+import { SentimentIntelligence } from "@/pages/sentiment";
 import "@/styles/app.css";
 
 const query = new QueryClient({
@@ -24,12 +27,9 @@ createRoot(document.getElementById("root")!).render(
                 <Route index element={<MarketOverview />} />
                 <Route path="markets" element={<MarketExplorer />} />
                 <Route path="stocks/:ticker?" element={<StockAnalysis />} />
-                <Route path="sentiment" element={<PageFoundation title="Sentiment Intelligence"
-                  description="The overview heatmap shows saved news scores. Expanded sentiment analysis follows in a later phase." />} />
-                <Route path="forecasts" element={<PageFoundation title="Price Forecasts"
-                  description="Saved forecasts are available in the watchlist and stock detail. The dedicated forecast view follows in a later phase." />} />
-                <Route path="models" element={<PageFoundation title="Model Performance"
-                  description="The local API exposes model evaluation results. The dedicated evaluation view follows in a later phase." />} />
+                <Route path="sentiment" element={<SentimentIntelligence />} />
+                <Route path="forecasts" element={<PriceForecasts />} />
+                <Route path="models" element={<ModelPerformance />} />
                 <Route path="sources" element={<DataSources />} />
                 <Route path="*" element={<PageFoundation title="Page unavailable" description="This address does not match a dashboard page." />} />
               </Route>

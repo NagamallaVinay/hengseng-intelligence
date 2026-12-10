@@ -74,7 +74,7 @@ The approved Gemini pilot scored five of the 19 collected articles in one free-t
 
 See the [Phase 5 project plan](PROJECT_PLAN.md#phase-5-checkpoint) for historical news feasibility, authorization, and the difference between retrospectively scored archives and prospective evaluation.
 
-## Phase 9A enterprise dashboard
+## Phase 9 enterprise dashboard
 
 The React workspace uses a read-only local FastAPI service. It reads existing research artifacts and shows unavailable values when artifacts are missing. The Market Overview includes an exchange filter, indexed completed closes, a news sentiment heatmap, and a sortable watchlist. The top navigation saves Light, Dark, or System in the browser. The Data Sources view lists assignment requirements and their current status.
 
@@ -102,7 +102,9 @@ Open the [enterprise dashboard](http://127.0.0.1:5173). To test the production b
 
 Run Python tests from the repository root with `.\.venv\Scripts\python.exe -m pytest tests backend/tests`. From `frontend/`, run `npm test`, `npm run typecheck`, and `npm run build`. Run `npx playwright install chromium` once, then use `npm run test:browser` to check the app against the local API. Playwright can use the existing servers or start both with the repository's virtual environment.
 
-The dedicated sentiment, forecast, and model evaluation pages have route foundations for later phases. The assignment still has open social coverage, cutoff-aligned sentiment evaluation, and submission requirements. [Assignment compliance audit](reports/assignment_compliance.md)
+All seven enterprise pages read the local API. Market Overview shows the latest completed close by exchange. Market Explorer sorts and ranks the ten-stock universe, and Stock Analysis opens directly at `/stocks/<ticker>`. Sentiment Intelligence separates saved news scores, social coverage, and cutoff-aligned training rows. Price Forecasts distinguishes frozen forecasts from historical holdout predictions and reports actuals only when a completed target-session close is saved. Model Performance shows validation and holdout results independently. Data Sources reports saved artifacts and assignment gaps.
+
+The enterprise API reads existing forecast files and frozen snapshots. It never generates a forecast when artifacts are missing. Saved model and provider artifacts are local and ignored by Git. The assignment still has open social coverage, cutoff-aligned sentiment evaluation, sentiment-driven prediction, and submission requirements. [Assignment compliance audit](reports/assignment_compliance.md)
 
 ## Phase 6 dashboard
 

@@ -3,7 +3,7 @@ import {
   Globe2, LayoutDashboard, ListFilter, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useMatch, useOutletContext } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { GlobalSearch } from "@/components/global-search";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,7 @@ function Freshness({ exchange }: { exchange: ExchangeFilter }) {
               ? localTime(record.latest_scheduled_close_at, record.timezone)
               : session(record.latest_session)}</span>
             <small>{record.timezone}</small>
+            <small>Retrieved {record.retrieved_at_utc ? `${localTime(record.retrieved_at_utc, "UTC")} UTC` : "unavailable"}</small>
           </div>
         )) : <p>{overview.isPending ? "Loading saved session times…" : "Saved session times are unavailable."}</p>}
         {overview.isError && <Button size="compact" onClick={() => void overview.refetch()}>Retry</Button>}
@@ -69,10 +70,12 @@ function Freshness({ exchange }: { exchange: ExchangeFilter }) {
 
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(() => matchMedia("(max-width: 760px)").matches);
-  const [exchange, setExchange] = useState<ExchangeFilter>("all");
-  const overview = useMatch("/");
-  const marketExplorer = useMatch("/markets");
-  const currentExchange = overview || marketExplorer ? exchange : "all";
+  const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const filterable = ["/", "/markets", "/sentiment", "/forecasts"].includes(pathname);
+  const requested = params.get("exchange");
+  const exchange: ExchangeFilter = requested === "HKEX" || requested === "KRX" ? requested : "all";
+  const currentExchange = filterable ? exchange : "all";
   const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   useEffect(() => {
@@ -97,7 +100,8 @@ export function AppLayout() {
         <nav aria-label="Main navigation" className="navigation">
           {navigation.map(({ to, title, icon: Icon }) => (
             <Hint key={to} text={title}>
-              <NavLink end={to === "/"} className="nav-link" to={to} aria-label={title}
+              <NavLink end={to === "/"} className="nav-link" to={["/", "/markets", "/sentiment", "/forecasts"].includes(to) && exchange !== "all"
+                ? `${to}?exchange=${exchange}` : to} aria-label={title}
                 onClick={() => { if (matchMedia("(max-width: 760px)").matches) setCollapsed(true); }}>
                 <Icon size={17} strokeWidth={1.8} aria-hidden="true" /><span>{title}</span>
               </NavLink>
@@ -120,9 +124,17 @@ export function AppLayout() {
           <div className="top-controls">
             <label className="select-control exchange-control">
               <Globe2 size={16} aria-hidden="true" />
-              <select aria-label="Exchange" value={currentExchange} disabled={!overview && !marketExplorer}
-                onChange={(event) => setExchange(event.target.value as ExchangeFilter)}>
-                <option value="all">All exchanges</option>
+              <select aria-label="Exchange" value={currentExchange} disabled={!filterable}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setParams((current) => {
+                    const next = new URLSearchParams(current);
+                    if (value === "all") next.delete("exchange");
+                    else next.set("exchange", value);
+                    return next;
+                  });
+                }}>
+                <option value="all">All Exchanges</option>
                 <option value="HKEX">HKEX</option>
                 <option value="KRX">KRX</option>
               </select>

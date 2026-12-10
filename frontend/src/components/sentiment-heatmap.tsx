@@ -17,9 +17,10 @@ export function SentimentHeatmap({ stocks }: { stocks: Stock[] }) {
           const mood = score?.label ?? "unavailable";
           const intensity = score && Math.abs(score.score) >= 0.6 ? "high" : "low";
           return <Link key={stock.ticker} className="heat-tile" data-mood={mood} data-intensity={intensity}
-            to={`/stocks/${stock.ticker}`} aria-label={`${stock.name}, ${mood}${score ? `, ${signed(score.score)}` : ""}`}>
+            to={`/stocks/${stock.ticker}`} aria-label={`${stock.name}, ${stock.ticker}, ${mood}${score ? `, ${signed(score.score)}` : ""}`}>
             <strong>{stock.ticker}</strong>
             <span>{score ? signed(score.score) : "Unavailable"}</span>
+            <small className="heat-company">{stock.name}</small>
           </Link>;
         })}
       </div> : <p className="empty-state">No tracked stocks in this selection.</p>}

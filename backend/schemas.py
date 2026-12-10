@@ -28,6 +28,15 @@ class Forecast(BaseModel):
     latest_completed_date: date | None = None
     forecast_cutoff_utc: datetime | None = None
     frozen_at_utc: datetime | None = None
+    latest_completed_close: FiniteFloat | None = None
+    input_cutoff_utc: datetime | None = None
+    snapshot_id: str | None = None
+    timing: str | None = None
+    actual_close: FiniteFloat | None = None
+    actual_observed_at_utc: datetime | None = None
+    abs_error: FiniteFloat | None = None
+    abs_percentage_error: FiniteFloat | None = None
+    outcome_status: str | None = None
     support: FiniteFloat | None = None
     resistance: FiniteFloat | None = None
     model_type: str | None = None
@@ -47,6 +56,15 @@ class Bar(BaseModel):
     volume: FiniteFloat | None = None
 
 
+class Coverage(BaseModel):
+    news_mentions: int = 0
+    social_mentions: int = 0
+    news_scored: int = 0
+    social_scored: int = 0
+    aligned_news_rows: int | None = None
+    aligned_social_rows: int | None = None
+
+
 class Stock(BaseModel):
     ticker: str
     name: str
@@ -57,6 +75,9 @@ class Stock(BaseModel):
     news_sentiment: Sentiment | None
     social_sentiment: Sentiment | None
     forecast: Forecast | None
+    price_change_pct: FiniteFloat | None = None
+    position: str | None = None
+    coverage: Coverage = Field(default_factory=Coverage)
 
 
 class PricePoint(BaseModel):
@@ -96,6 +117,7 @@ class StockHistory(BaseModel):
 
 class Article(BaseModel):
     headline: str
+    source: str | None = None
     url: str
     published_at: datetime | None
     sentiment: Sentiment | None
@@ -105,6 +127,7 @@ class StockSentiment(BaseModel):
     ticker: str
     news: Sentiment | None
     social: Sentiment | None
+    coverage: Coverage = Field(default_factory=Coverage)
 
 
 class ModelMetric(BaseModel):
@@ -123,9 +146,31 @@ class ModelMetric(BaseModel):
     mape_delta_vs_naive_pp: FiniteFloat | None = None
 
 
+class ValidationResult(BaseModel):
+    variant: str
+    model: str
+    validation_rows: int | None = None
+    validation_mape_pct: FiniteFloat | None = None
+
+
+class HoldoutPoint(BaseModel):
+    ticker: str
+    currency: str | None = None
+    variant: str
+    model: str
+    trading_date: date
+    target_available_at_utc: datetime | None = None
+    target_next_close: FiniteFloat
+    predicted_close: FiniteFloat
+
+
 class ModelPerformance(BaseModel):
     selected_price_model: str | None
     metrics: list[ModelMetric]
+    validation: list[ValidationResult] = Field(default_factory=list)
+    holdout: list[HoldoutPoint] = Field(default_factory=list)
+    selection_metric: str | None = None
+    unavailable_variants: dict[str, str] = Field(default_factory=dict)
 
 
 class DataSource(BaseModel):
@@ -133,6 +178,10 @@ class DataSource(BaseModel):
     status: str
     detail: str
     last_observed_at_utc: datetime | None = None
+    record_count: int = 0
+    asset_count: int = 0
+    exchanges: list[Exchange] = Field(default_factory=list)
+    usage: str | None = None
 
 
 class AssignmentItem(BaseModel):

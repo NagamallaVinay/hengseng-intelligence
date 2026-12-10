@@ -8,7 +8,9 @@ function stock(ticker: string, close: number | null): Stock {
     ticker, name: ticker === "0700.HK" ? "Tencent" : "Example", exchange: "HKEX",
     currency: "HKD", timezone: "Asia/Hong_Kong",
     latest_bar: { trading_date: "2026-12-07", scheduled_close_at: null, close },
-    news_sentiment: null, social_sentiment: null, forecast: null,
+    news_sentiment: null, social_sentiment: null, forecast: null, price_change_pct: null, position: null,
+    coverage: { news_mentions: 0, social_mentions: 0, news_scored: 0, social_scored: 0,
+      aligned_news_rows: null, aligned_social_rows: null },
   };
 }
 
@@ -26,6 +28,16 @@ describe("market presentation", () => {
     expect(rows[0].ticker).toBe("0700.HK");
     expect(price(0, "HKD")).toContain("0.00");
     expect(price(null, "HKD")).toBe("Unavailable");
+  });
+
+  it("ranks neutral news ahead of unavailable news and combines saved mentions", () => {
+    const absent = stock("0005.HK", null);
+    const neutral = stock("0700.HK", 50);
+    neutral.news_sentiment = { label: "neutral", score: 0, source_type: "news", published_at: null };
+    neutral.coverage.social_mentions = 3;
+    absent.coverage.news_mentions = 2;
+    expect(sortStocks([absent, neutral], "sentiment", true)).toEqual([neutral, absent]);
+    expect(sortStocks([absent, neutral], "mentions", true)).toEqual([neutral, absent]);
   });
 
   it("indexes the selected saved window to its first close without filling missing sessions", () => {

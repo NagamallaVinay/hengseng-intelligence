@@ -9,6 +9,15 @@ export interface Sentiment {
   published_at: string | null;
 }
 
+export interface Coverage {
+  news_mentions: number;
+  social_mentions: number;
+  news_scored: number;
+  social_scored: number;
+  aligned_news_rows: number | null;
+  aligned_social_rows: number | null;
+}
+
 export interface Forecast {
   ticker: string;
   predicted_next_close: number;
@@ -17,6 +26,19 @@ export interface Forecast {
   forecast_date: string | null;
   model_type: string | null;
   feature_variant: string | null;
+  latest_completed_date: string | null;
+  latest_completed_close: number | null;
+  forecast_cutoff_utc: string | null;
+  input_cutoff_utc: string | null;
+  snapshot_id: string | null;
+  timing: string | null;
+  actual_close: number | null;
+  actual_observed_at_utc: string | null;
+  abs_error: number | null;
+  abs_percentage_error: number | null;
+  outcome_status: string | null;
+  support: number | null;
+  resistance: number | null;
   frozen_at_utc: string | null;
   model_uses_news_sentiment: boolean | null;
   model_uses_social_sentiment: boolean | null;
@@ -38,6 +60,9 @@ export interface Stock {
   news_sentiment: Sentiment | null;
   social_sentiment: Sentiment | null;
   forecast: Forecast | null;
+  coverage: Coverage;
+  price_change_pct: number | null;
+  position: string | null;
 }
 
 export interface PriceSeries {
@@ -76,6 +101,60 @@ export interface DataSources {
     status: string;
     detail: string;
     last_observed_at_utc: string | null;
+    record_count: number;
+    asset_count: number;
+    exchanges: Exchange[];
+    usage: string | null;
   }[];
   assignment: { requirement: string; status: string }[];
+}
+
+export interface Article {
+  headline: string;
+  url: string;
+  source: string | null;
+  published_at: string | null;
+  sentiment: Sentiment | null;
+}
+
+export interface StockSentiment {
+  ticker: string;
+  news: Sentiment | null;
+  social: Sentiment | null;
+  coverage: Coverage;
+}
+
+export interface ModelMetric {
+  scope: string;
+  variant: string;
+  model: string;
+  ticker: string | null;
+  currency: string | null;
+  rows: number | null;
+  mape_pct: number | null;
+  mae: number | null;
+  rmse: number | null;
+  mae_pct_of_prior_close: number | null;
+  rmse_pct_of_prior_close: number | null;
+  direction_accuracy_pct: number | null;
+}
+
+export interface HoldoutPoint {
+  ticker: string;
+  currency: string | null;
+  variant: string;
+  model: string;
+  trading_date: string;
+  target_available_at_utc: string | null;
+  target_next_close: number;
+  predicted_close: number;
+}
+
+export interface ModelPerformance {
+  selected_price_model: string | null;
+  selection_metric: string | null;
+  unavailable_variants: Record<string, string>;
+  metrics: ModelMetric[];
+  validation: { model: string; variant: string; validation_rows: number | null; validation_mape_pct: number | null }[];
+  holdout: HoldoutPoint[];
 }

@@ -5,9 +5,17 @@ export function filterStocks(stocks: Stock[], query: string) {
   return stocks.filter((stock) => `${stock.ticker} ${stock.name}`.toLocaleLowerCase().includes(needle));
 }
 
-export type StockSort = "name" | "ticker" | "exchange" | "close" | "sentiment" | "forecast" | "change";
+export type StockSort = "name" | "ticker" | "exchange" | "close" | "sentiment" | "forecast" | "change" | "priceChange" | "mentions" | "news" | "social" | "direction" | "availability";
+
+const directionRank: Record<string, number> = { up: 3, bullish: 3, neutral: 2, flat: 2, down: 1, bearish: 1 };
 
 const valueFor: Record<StockSort, (stock: Stock) => string | number | null> = {
+  priceChange: (stock) => stock.price_change_pct,
+  mentions: (stock) => stock.coverage.news_mentions + stock.coverage.social_mentions,
+  news: (stock) => stock.coverage.news_mentions,
+  social: (stock) => stock.coverage.social_mentions,
+  direction: (stock) => directionRank[stock.forecast?.predicted_direction ?? ""] ?? null,
+  availability: (stock) => Number(Boolean(stock.forecast)),
   name: (stock) => stock.name,
   ticker: (stock) => stock.ticker,
   exchange: (stock) => stock.exchange,
@@ -25,7 +33,7 @@ export function sortStocks(stocks: Stock[], key: StockSort, descending: boolean)
     const order = typeof first === "number" && typeof second === "number"
       ? first - second
       : String(first).localeCompare(String(second));
-    return descending ? -order : order;
+    return (descending ? -order : order) || a.ticker.localeCompare(b.ticker);
   });
 }
 
@@ -62,4 +70,21 @@ export function localTime(value: string | null, timeZone: string) {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium", timeStyle: "short", timeZone,
   }).format(new Date(value));
+}
+
+export function utcTime(value: string | null | undefined) {
+  return value ? `${localTime(value, "UTC")} UTC` : "Unavailable";
+}
+
+export function percent(value: number | null | undefined) {
+  return value == null ? "Unavailable" : `${signed(value)}%`;
+}
+
+export function modelName(model: string | null | undefined) {
+  switch (model) {
+    case "naive": return "Prior-close baseline";
+    case "ridge": return "Ridge";
+    case "random_forest": return "Random Forest";
+    default: return model ?? "Unavailable";
+  }
 }

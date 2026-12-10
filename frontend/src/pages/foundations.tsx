@@ -1,11 +1,12 @@
 import { lazy, Suspense } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArticleEvidence, SentimentPill, StockPicker, SummaryCard } from "@/components/research";
 import { ErrorState, Loading } from "@/components/states";
 import { StockWatchlist } from "@/components/watchlist";
-import { useDataSources, useHistory, useOverview, useStock } from "@/hooks/use-research";
+import { useDataSources, useHistory, useOverview, useStock, useStocks } from "@/hooks/use-research";
 import { useExchange } from "@/layouts/app-layout";
 import { ApiError } from "@/services/api";
-import { price, session, signed } from "@/utils/market";
+import { modelName, percent, price, session, utcTime } from "@/utils/market";
 
 const StockHistoryChart = lazy(() => import("@/components/stock-history-chart"));
 
@@ -23,24 +24,28 @@ export function MarketExplorer() {
     <div className="page-heading"><h1>Market Explorer</h1><p>Browse the tracked HKEX and KRX universe.</p></div>
     {overview.isPending && <Loading />}
     {overview.isError && <ErrorState retry={() => void overview.refetch()} />}
-    {overview.data && <StockWatchlist stocks={overview.data.stocks} />}
+    {overview.data && <StockWatchlist stocks={overview.data.stocks} explorer />}
   </div>;
 }
 
 export function DataSources() {
   const query = useDataSources();
   return <div className="page">
-    <div className="page-heading"><h1>Data Sources</h1><p>Saved provider and assignment status</p></div>
+    <div className="page-heading"><h1>Data Sources</h1><p>Saved provider records and assignment coverage</p></div>
     {query.isPending && <Loading label="Loading source status" />}
     {query.isError && <ErrorState retry={() => void query.refetch()} />}
     {query.data && <>
       <section className="panel" aria-labelledby="provider-heading">
-        <div className="panel-header"><h2 id="provider-heading">Providers</h2></div>
+        <div className="panel-header"><div><h2 id="provider-heading">Providers</h2>
+          <p>Coverage reflects local artifacts. Connection status is unverified.</p></div></div>
         <div className="table-scroll" role="region" aria-label="Providers table" tabIndex={0}>
           <table className="status-table" aria-labelledby="provider-heading">
-            <thead><tr><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Detail</th></tr></thead>
-            <tbody>{query.data.sources.map(({ provider, status, detail }) => <tr key={provider}>
-              <th scope="row">{provider}</th><td>{status}</td><td>{detail}</td>
+            <thead><tr><th scope="col">Provider</th><th scope="col">Status</th><th scope="col">Coverage</th><th scope="col">Latest saved activity</th><th scope="col">Role and limitations</th><th scope="col">Recorded usage</th></tr></thead>
+            <tbody>{query.data.sources.map(({ provider, status, detail, asset_count, record_count, exchanges, last_observed_at_utc, usage }) => <tr key={provider}>
+              <th scope="row">{provider}</th><td>{status}</td>
+              <td>{record_count.toLocaleString()} records across {asset_count} assets
+                <small>{exchanges.join(", ") || "No exchange coverage"}</small></td>
+              <td>{utcTime(last_observed_at_utc)}</td><td>{detail}</td><td>{usage ?? "Unavailable"}</td>
             </tr>)}</tbody>
           </table>
         </div>
@@ -62,43 +67,77 @@ export function DataSources() {
 
 export function StockAnalysis() {
   const { ticker } = useParams();
-  const stock = useStock(ticker);
-  const history = useHistory(ticker);
-  if (!ticker) return <PageFoundation title="Stock Analysis" description="Select a stock from the global search or market watchlist." />;
-  if (stock.isPending) return <div className="page"><Loading label="Loading stock details" /></div>;
-  if (stock.isError) return stock.error instanceof ApiError && stock.error.status === 404
-    ? <PageFoundation title="Stock unavailable" description={stock.error.message} />
-    : <div className="page"><ErrorState retry={() => void stock.refetch()} /></div>;
-
+  const selected = ticker?.toUpperCase();
+  const navigate = useNavigate();
+  const universe = useStocks();
+  const stock = useStock(selected);
+  const history = useHistory(selected);
   const data = stock.data;
+  const forecast = data?.forecast;
   const points = history.data?.bars.filter((bar) => bar.close !== null) ?? [];
-  const forecast = data.forecast;
-  const inputs = forecast?.model_uses_social_sentiment === true || forecast?.model_uses_news_sentiment === true
-    ? "Sentiment inputs recorded"
-    : forecast?.model_uses_social_sentiment === false && forecast.model_uses_news_sentiment === false
-      ? "Price-only model"
-      : "Model input coverage unavailable";
   return <div className="page">
-    <div className="page-heading"><h1>{data.name}</h1><p>{data.ticker} · {data.exchange} · {data.currency}</p></div>
-    <section className="kpis" aria-label="Stock summary">
-      <div className="panel kpi"><div><h2>Completed close</h2><strong>{price(data.latest_bar?.close, data.currency)}</strong>
-        <small>{session(data.latest_bar?.trading_date)}</small></div></div>
-      <div className="panel kpi"><div><h2>News sentiment</h2><strong>{data.news_sentiment
-        ? `${data.news_sentiment.label} ${signed(data.news_sentiment.score)}` : "Unavailable"}</strong></div></div>
-      <div className="panel kpi"><div><h2>Social sentiment</h2><strong>{data.social_sentiment
-        ? `${data.social_sentiment.label} ${signed(data.social_sentiment.score)}` : "Unavailable"}</strong></div></div>
-      <div className="panel kpi"><div><h2>Forecast close</h2><strong>{price(forecast?.predicted_next_close, data.currency)}</strong>
-        {forecast && <small>{session(forecast.forecast_date)} · {inputs}</small>}</div></div>
-    </section>
-    <section className="panel" aria-labelledby="stock-history">
-      <div className="panel-header"><div><h2 id="stock-history">Recent completed closes</h2><p>{data.currency}</p></div></div>
-      {history.isPending && <div className="skeleton loading-chart" role="status" aria-label="Loading recent closes" />}
-      {history.isError && <ErrorState retry={() => void history.refetch()} />}
-      {history.isSuccess && (points.length
-        ? <Suspense fallback={<div className="skeleton loading-chart" role="status" aria-label="Loading stock chart" />}>
-          <StockHistoryChart points={points} currency={data.currency} />
-        </Suspense>
-        : <p className="empty-state">No completed history has been saved for this stock.</p>)}
-    </section>
+    <div className="page-heading"><h1>{data?.name ?? "Stock Analysis"}</h1>
+      {data && <p>{data.ticker} &middot; {data.exchange} &middot; {data.currency}</p>}
+    </div>
+    {universe.isPending && <p role="status" className="muted">Loading stock selector</p>}
+    {universe.isError && <ErrorState retry={() => void universe.refetch()} message="The tracked universe could not be loaded." />}
+    {universe.data && <div className="panel research-controls">
+      <StockPicker stocks={universe.data} ticker={selected} onChange={(value) => navigate(`/stocks/${value}`)} />
+    </div>}
+    {!selected && <p className="panel empty-state">Choose a tracked stock to view its saved prices, sentiment and forecast.</p>}
+    {selected && stock.isPending && <Loading label="Loading stock details" />}
+    {stock.isError && (stock.error instanceof ApiError && stock.error.status === 404
+      ? <p className="panel empty-state" role="alert">{stock.error.message}</p>
+      : <ErrorState retry={() => void stock.refetch()} />)}
+    {data && <>
+      <section className="kpis" aria-label="Stock summary">
+        <SummaryCard label="Completed close" value={price(data.latest_bar?.close, data.currency)}
+          detail={session(data.latest_bar?.trading_date)} />
+        <SummaryCard label="News sentiment" value={<SentimentPill value={data.news_sentiment} />}
+          detail={`${data.coverage.news_mentions} saved mentions`} />
+        <SummaryCard label="Social sentiment" value={<SentimentPill value={data.social_sentiment} />}
+          detail={data.coverage.social_mentions ? `${data.coverage.social_mentions} saved posts` : "No collected posts"} />
+        <SummaryCard label="Forecast close" value={price(forecast?.predicted_next_close, data.currency)}
+          detail={forecast && session(forecast.forecast_date)} />
+      </section>
+      <section className="panel" aria-labelledby="stock-history">
+        <div className="panel-header"><div><h2 id="stock-history">Completed closing prices</h2>
+          <p>{data.currency}{points.length > 0 && <> &middot; {session(points[0].trading_date)} &ndash; {session(points.at(-1)?.trading_date)}</>}</p>
+        </div></div>
+        {history.isPending && <div className="skeleton loading-chart" role="status" aria-label="Loading recent closes" />}
+        {history.isError && <ErrorState retry={() => void history.refetch()} />}
+        {history.isSuccess && (points.length
+          ? <Suspense fallback={<div className="skeleton loading-chart" role="status" aria-label="Loading stock chart" />}>
+            <StockHistoryChart points={points} currency={data.currency} />
+          </Suspense>
+          : <p className="empty-state">No completed history has been saved for this stock.</p>)}
+      </section>
+      <section className="panel" aria-labelledby="stock-forecast">
+        <div className="panel-header"><h2 id="stock-forecast">Saved next-session forecast</h2></div>
+        {forecast ? <>
+          <dl className="research-details">
+            <div><dt>Model</dt><dd>{modelName(forecast.model_type)}</dd></div>
+            <div><dt>Target session</dt><dd>{session(forecast.forecast_date)}</dd></div>
+            <div><dt>Predicted direction</dt><dd className="capitalize">
+              {forecast.predicted_direction === "neutral" ? "Flat" : forecast.predicted_direction ?? "Unavailable"} ({percent(forecast.predicted_change_pct)})
+            </dd></div>
+            <div><dt>Support</dt><dd>{price(forecast.support, data.currency)}</dd></div>
+            <div><dt>Resistance</dt><dd>{price(forecast.resistance, data.currency)}</dd></div>
+            <div><dt>Source-session cutoff</dt><dd>{utcTime(forecast.forecast_cutoff_utc)}</dd></div>
+          </dl>
+          <p className="table-note">{forecast.model_type === "naive" && "The prior-close baseline carries the latest completed close forward. "}
+            {forecast.model_uses_news_sentiment === false && forecast.model_uses_social_sentiment === false
+              ? "This price-only forecast uses past prices. The saved news scores provide context separately."
+              : "See model performance for the available evaluation evidence."}
+          </p>
+        </> : <p className="empty-state">No saved forecast is available for this stock.</p>}
+      </section>
+      <section className="panel" aria-labelledby="stock-evidence">
+        <div className="panel-header"><div><h2 id="stock-evidence">Supporting news</h2>
+          <p>Latest available scores describe collected articles.</p></div></div>
+        {data.position && <p className="table-note">Position stated in saved source material &middot; {data.position}</p>}
+        <ArticleEvidence ticker={data.ticker} />
+      </section>
+    </>}
   </div>;
 }

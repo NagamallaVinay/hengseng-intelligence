@@ -58,11 +58,13 @@ def news(ticker: Ticker, data: Data, limit: Annotated[int, Query(ge=1, le=100)] 
 @router.get("/sentiment")
 def sentiment(data: Data, exchange: Exchange = None) -> list[api.StockSentiment]:
     rows = [data.stock(ticker) for ticker in data.tickers(exchange)]
-    return [api.StockSentiment(ticker=row.ticker, news=row.news_sentiment, social=row.social_sentiment) for row in rows]
+    return [api.StockSentiment(ticker=row.ticker, news=row.news_sentiment, social=row.social_sentiment, coverage=row.coverage) for row in rows]
 
 
 @router.get("/forecasts")
-def forecasts(data: Data, exchange: Exchange = None) -> list[api.Forecast]:
+def forecasts(data: Data, exchange: Exchange = None, include_ledger: bool = False) -> list[api.Forecast]:
+    if include_ledger:
+        return data.forecast_ledger(exchange)
     return [
         record for ticker in data.tickers(exchange)
         if (record := forecast_record(data.forecast_rows.get(ticker, {}))) is not None
@@ -70,8 +72,10 @@ def forecasts(data: Data, exchange: Exchange = None) -> list[api.Forecast]:
 
 
 @router.get("/model-performance")
-def model_performance(data: Data) -> api.ModelPerformance:
-    return data.model_performance()
+def model_performance(
+    data: Data, ticker: Annotated[str | None, Query(pattern=r"^[A-Za-z0-9]{1,12}\.[A-Za-z]{2,4}$")] = None,
+) -> api.ModelPerformance:
+    return data.model_performance(known_ticker(ticker, data) if ticker is not None else None)
 
 
 @router.get("/data-sources")

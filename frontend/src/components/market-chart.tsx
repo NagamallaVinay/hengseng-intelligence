@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import type { PriceSeries } from "@/types/api";
-import { indexSeries } from "@/utils/market";
+import { indexSeries, session } from "@/utils/market";
 
 const ranges = [5, 20, 35] as const;
 
@@ -20,6 +20,9 @@ export default function MarketChart({ series }: { series: PriceSeries[] }) {
   const { resolved } = useTheme();
   const indexed = useMemo(() => indexSeries(series, range), [series, range]);
   const hasData = indexed.length > 0;
+  const visible = indexed.filter(({ ticker }) => !hidden.includes(ticker));
+  const starts = visible.map(({ data }) => data[0].time).sort();
+  const ends = visible.map(({ data }) => data[data.length - 1].time).sort();
 
   useEffect(() => {
     if (!container.current) return;
@@ -73,12 +76,14 @@ export default function MarketChart({ series }: { series: PriceSeries[] }) {
       color: readColor(`--series-${index % 10}`),
       visible: !hidden.includes(indexed[index].ticker),
     }));
+    chart.current?.timeScale().fitContent();
   }, [hidden, indexed, resolved]);
 
   return (
     <section className="panel chart-panel" aria-labelledby="performance-heading">
       <div className="panel-header">
-        <div><h2 id="performance-heading">Market Performance</h2><p>Completed closes indexed to 100</p></div>
+        <div><h2 id="performance-heading">Market Performance</h2><p>Completed closes indexed to 100</p>
+          {starts.length > 0 && <p>{session(starts[0])} &ndash; {session(ends.at(-1))}</p>}</div>
         {hasData && <div className="segmented" role="group" aria-label="Chart range in trading sessions">
           {ranges.map((item) => <Button key={item} variant="ghost" size="compact" aria-pressed={range === item}
             onClick={() => setRange(item)}>{item}D</Button>)}

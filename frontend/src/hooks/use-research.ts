@@ -29,3 +29,27 @@ export function useHistory(ticker: string | undefined) {
 export function useDataSources() {
   return useQuery({ queryKey: ["data-sources"], queryFn: ({ signal }) => api.dataSources(signal) });
 }
+
+export function useArticles(ticker: string | undefined) {
+  return useQuery({
+    queryKey: ["news", ticker],
+    queryFn: ({ signal }) => api.articles(ticker!, signal),
+    enabled: Boolean(ticker),
+  });
+}
+
+export function useSentiment(exchange: ExchangeFilter) {
+  return useQuery({ queryKey: ["sentiment", exchange], queryFn: ({ signal }) => api.sentiment(exchange, signal) });
+}
+
+export function useForecasts(exchange: ExchangeFilter) {
+  return useQuery({ queryKey: ["forecasts", exchange], queryFn: ({ signal }) => api.forecasts(exchange, signal) });
+}
+
+export function useModels(ticker: string | undefined) {
+  return useQuery({
+    queryKey: ["models", ticker],
+    queryFn: ({ signal }) => api.models(ticker!, signal),
+    enabled: Boolean(ticker),
+  });
+}
