@@ -20,7 +20,7 @@ CONFIG = {
     "fields": {
         "post_id": "id", "post_text": "text", "published_at_utc": "time",
         "collected_at_utc": "observed", "likes": "likes", "views": "views",
-        "source_url": "url",
+        "source_url": "url", "replies": "comments", "shares": "shares", "actor_run_id": "run",
     },
     "input_fields": {"symbols": "codes", "keywords": "terms", "start": "window_start_utc", "max": "limit"},
 }
@@ -30,7 +30,7 @@ def test_normalize_maps_terms_filters_time_and_keeps_earliest_observation():
     record = {
         "id": "001", "text": "$700 fixture", "time": "2026-12-08 14:30",
         "observed": "2026-12-08T07:00:00Z", "likes": 0, "views": "1,024",
-        "url": "https://example.test/1",
+        "url": "https://example.test/1", "comments": 0, "run": "0002",
     }
     records = [
         {**record, "observed": "2026-12-08T08:00:00Z", "likes": 42},
@@ -39,7 +39,7 @@ def test_normalize_maps_terms_filters_time_and_keeps_earliest_observation():
         {**record, "id": "old", "time": "2026-11-10T12:00:00Z"},
         {**record, "id": "future", "time": "2026-12-10T12:00:00Z"},
         {**record, "id": "no-observation", "observed": None},
-        {**record, "id": "local", "text": "騰訊消息"},
+        {**record, "id": "local", "url": None, "text": "騰訊消息"},
     ]
     output = social_ingestion.normalize_posts(records, STOCK, CONFIG, NOW)
     assert output.post_id.tolist() == ["001", "local"]
@@ -47,6 +47,18 @@ def test_normalize_maps_terms_filters_time_and_keeps_earliest_observation():
     assert output.likes.tolist() == [0, 0]
     assert output.views.tolist() == [1024, 1024]
     assert output.reposts.isna().all() and output.author_followers.isna().all()
+    assert output.replies.tolist() == [0, 0] and output.shares.isna().all()
+    assert output.company_name.tolist() == ["Tencent", "Tencent"]
+    assert output.actor_run_id.tolist() == ["0002", "0002"]
+    assert output.collection_method.unique().tolist() == ["authorized_export"]
+    assert output.permission_reference.unique().tolist() == ["test fixture"]
+    assert pd.isna(output.source_url.iloc[1])
+    published = output.published_at_utc.iloc[0]
+    assert social_ingestion.normalize_posts(records, STOCK, CONFIG, NOW, window_end=published).empty
+    in_window = social_ingestion.normalize_posts(
+        records, STOCK, CONFIG, NOW, window_end=published + pd.Timedelta(seconds=1)
+    )
+    assert in_window.collected_at_utc.iloc[0] > published
 
 
 def test_actor_configuration_and_cache(tmp_path, monkeypatch):
@@ -68,6 +80,9 @@ def test_actor_configuration_and_cache(tmp_path, monkeypatch):
     cached = social_ingestion.ingest(STOCK, CONFIG, tmp_path)
     assert len(calls) == 1 and len(output) == 1
     assert cached.post_id.tolist() == ["001"] and cached.likes.isna().all()
+    assert cached.collection_method.tolist() == ["apify"]
+    assert cached.actor_id.tolist() == ["fixture"] and cached.actor_run_id.isna().all()
+    assert cached.collected_at_utc.tolist() == [output.collected_at_utc.iloc[0].isoformat().replace("T", " ")]
 
 
 def test_export_is_offline_and_requires_permission(tmp_path, monkeypatch):
