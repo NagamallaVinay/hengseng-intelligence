@@ -1,0 +1,7 @@
+variant,model,params,validation_rows,validation_mape_pct
+price_only,naive,{},375,1.9388243249675168
+price_only,ridge,{'alpha': 100.0},375,1.9752792393645784
+price_only,random_forest,"{'max_depth': 3, 'min_samples_leaf': 20}",375,2.009339307925908
+price_only,ridge,{'alpha': 10.0},375,2.041162412742392
+price_only,random_forest,"{'max_depth': 6, 'min_samples_leaf': 20}",375,2.0419944618002615
+price_only,ridge,{'alpha': 1.0},375,2.0707040610599323

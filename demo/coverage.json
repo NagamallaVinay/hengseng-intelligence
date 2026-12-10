@@ -1,0 +1,22 @@
+{
+  "tracked_stocks": 10,
+  "news_articles": 19,
+  "scored_articles": 10,
+  "scored_stocks": 9,
+  "social_posts": 0,
+  "eligible_sentiment_training_rows": 0,
+  "completed_training_price_bars": 2450,
+  "historical_holdout_observations_per_model": 450,
+  "historical_holdout_first_date": "2026-10-01",
+  "historical_holdout_last_date": "2026-12-04",
+  "frozen_forecasts_by_timing": {
+    "after_target_open_nonprospective": 5,
+    "prospective": 5,
+    "retrospective_after_target_close": 5
+  },
+  "matched_outcomes_by_timing": {
+    "after_target_open_nonprospective": 5,
+    "prospective": 5,
+    "retrospective_after_target_close": 5
+  }
+}

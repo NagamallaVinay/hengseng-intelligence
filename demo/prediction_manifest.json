@@ -1,0 +1,35 @@
+{
+  "dataset_sha256": "af536b035fb709e7d5bb83782f77376e602fa6ad771e1d8533dd3e26a24e0261",
+  "selection_metric": "validation_ticker_macro_mape",
+  "variants": {
+    "price_only": {
+      "status": "evaluated",
+      "eligible_labeled_rows": 2130,
+      "selected_model": "naive",
+      "model_params": {
+        "naive": {},
+        "ridge": {
+          "alpha": 100.0
+        },
+        "random_forest": {
+          "max_depth": 3,
+          "min_samples_leaf": 20
+        }
+      },
+      "test_fit_rows": 1670,
+      "test_rows": 450,
+      "test_first_cutoff_utc": "2026-10-01T06:45:00+00:00",
+      "latest_fit_label_at_utc": "2026-09-30T08:15:00+00:00"
+    },
+    "price_news": {
+      "status": "unavailable",
+      "eligible_labeled_rows": 0,
+      "reason": "insufficient genuine aligned dates in chronological windows"
+    },
+    "price_news_social": {
+      "status": "unavailable",
+      "eligible_labeled_rows": 0,
+      "reason": "insufficient genuine aligned dates in chronological windows"
+    }
+  }
+}

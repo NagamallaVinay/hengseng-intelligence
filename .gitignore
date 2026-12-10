@@ -26,3 +26,5 @@ htmlcov/
 !/reports/.gitkeep
 !/reports/source_feasibility.md
 !/reports/assignment_compliance.md
+!/reports/final_research_report.md
+!/reports/submission_readiness.md

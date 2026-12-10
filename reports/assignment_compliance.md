@@ -2,6 +2,30 @@
 
 Audited 8 December 2026 against the complete text of [assignment.docx](../assignment.docx). The file is UTF-8 text with a `.docx` filename. The result is a working price-only research application with a small Exa news pilot. The required social inputs and sentiment-based price model are outstanding.
 
+
+## Final requirement matrix
+
+The assignment requires two distinct listed social sources per exchange. The repeated KRX list entries describe the same candidates. Exa news is additional.
+
+| Requirement | Status | Evidence | Remaining limitation |
+|---|---|---|---|
+| Five assets per exchange and next-session Python pipeline | Completed | [Stock universe](../config/stocks.json), [pipeline](../pipeline.py), [coverage](../demo/coverage.json) | Ten configured and observed stocks. |
+| Two listed social sources per exchange | Blocked | [Source and permissions review](source_feasibility.md) | No authorized pair for either exchange. |
+| Ten days of Apify posts for all ten stocks using ticker, cashtag, and keywords | Blocked | [Actor wrapper](../src/ingestion/apify_client.py), [importer](../src/ingestion/social_ingestion.py) | No run was executed and no genuine social post was collected. |
+| Social timestamps, text, likes, reposts, views, and author followers aligned with prices | Implemented but data unavailable | [Importer](../src/ingestion/social_ingestion.py), [feature builder](../src/features/build_features.py) | No social records to validate field availability or alignment. |
+| Recent relevant Exa news | Completed | [Exa ingestion](../src/ingestion/news_ingestion.py), [coverage](../demo/coverage.json) | 19 distinct items. Limited pilot coverage. |
+| Ticker, company, and available price | Completed | [Price ingestion](../src/ingestion/price_ingestion.py), [stock configuration](../config/stocks.json) | Prices are saved completed closes. |
+| Per-ticker sentiment and direction | Partially completed | [Analyzer](../src/sentiment/analyzer.py), [coverage](../demo/coverage.json) | 10 scored articles across nine assets. Social sentiment and eligible alignment remain unavailable. |
+| Position when explicitly mentioned | Completed | [Analyzer validation](../src/sentiment/analyzer.py) | Missing positions stay blank. |
+| Support and resistance | Completed | [Price feature definitions](../src/features/build_features.py) | Uses prior 20-session lows and highs. |
+| Visual ranking by mentions, sentiment, and direction per exchange | Partially completed | [Market Explorer](../docs/images/market-explorer.png), [Sentiment Intelligence](../docs/images/sentiment-intelligence.png) | No genuine social ranking. |
+| Next-session prediction and out-of-sample checks | Partially completed | [Historical and prospective results](final_research_report.md) | Price-only results across 450 historical holdout observations and 15 frozen outcomes, of which five are genuinely prospective. |
+| Next-session prediction based on at least two sentiment sources | Implemented but data unavailable | [Model eligibility](../demo/prediction_manifest.json), [validation windows](../demo/validation_windows.csv) | Zero eligible labeled sentiment rows. Sentiment models were not fitted or evaluated. |
+| Repository link | Not implemented | [Publication checklist](submission_readiness.md) | Local repository prepared. Publication approval and remote link pending. |
+| Reproducible actor IDs and Apify/Exa credential access | Not implemented | [Actor evidence](source_feasibility.md), [handoff plan](submission_readiness.md) | Candidate actor IDs only. No executed actor ID or credential handoff. |
+| Submission email with requested provider information | Not implemented | [Publication checklist](submission_readiness.md) | Tavily scope and private handoff require clarification. |
+| Five-to-seven-day submission window | Not implemented | Original assignment timeline | Receipt and submission dates have not been established. |
+
 ## Phases 10B and 10C sentiment alignment audit
 
 ### Available evidence and pending scoring
@@ -37,26 +61,7 @@ Audited 8 December 2026 against the complete text of [assignment.docx](../assign
 - **Partially completed — Assignment visual report.** The Streamlit dashboard and standalone local HTML report show both exchanges, forecast timing, scored news, model metrics, and missing social data. The social ranking portion remains incomplete.
 - **Partially completed — Submission preparation.** Pins, source, configuration, tests, reporting code and documentation are prepared for a local commit. No collected datasets, trained binaries, standalone output reports, assessment file, or credentials are intended for redistribution without authorization. The remote repository link, Tavily clarification, reproducible actor runs, credential handoff, and submission email remain pending.
 
-The evidence below preserves the Phase 7 findings and approval scope. References to five scores and zero prospective records describe the earlier audit snapshot.
-
-## Requirement-by-requirement status
-
-- **Completed — Python pipeline and five assets per exchange.** [Stock configuration](../config/stocks.json) lists five HKEX and five KRX stocks. [Price ingestion](../src/ingestion/price_ingestion.py) and [saved data coverage](../data/processed/feature_coverage.csv) verify completed history for all ten.
-- **Blocked — Two distinct assignment-listed social sources per exchange.** Zero approved sources delivered genuine posts. The assignment repeats the same four KRX source descriptions, and those duplicates do not count as additional sources. [Provider evidence and earlier actor review](source_feasibility.md)
-- **Blocked — Ten days of Apify social posts for all ten stocks using ticker, cashtag, and keyword searches.** The [Apify wrapper](../src/ingestion/apify_client.py) authenticates through the provider account during an approved run, and the [social importer](../src/ingestion/social_ingestion.py) supports all three search formats, a ten-day window, and approved exports. No actor was run for this project. Confirmed public actor IDs show actor identity, with no proof of permission or returned rows.
-- **Blocked — UTC-aligned social text, timestamps, likes, reposts, views, and follower counts aligned to price bars.** The importer validates post text and timestamps and preserves absent counters as blank. [Feature builder](../src/features/build_features.py) aligns records using publication, original observation, and scoring time. The saved coverage contains zero social posts and zero labeled social sentiment rows.
-- **Completed — Collect recent relevant financial news via Exa.** Nine searches plus one cached Tencent result yielded 19 deduplicated articles from the ten-day query window, covering all ten stocks. Tencent has one result and every other ticker has two. The saved pilot is under [raw news](../data/raw/news), with UTC timestamps and source links. Historical day-by-day coverage and independently verified publication versions remain separate limitations. [News ingestion](../src/ingestion/news_ingestion.py)
-- **Completed — Ticker, asset name, and current available price.** All ten forecasts carry the configured name and the latest saved completed close, from 7 December 2026. The dashboard labels this as a completed close. [Forecast output](../data/processed/next_session_predictions.csv) · [Dashboard](../app.py)
-- **Partially completed — Per-ticker sentiment and direction.** The [sentiment analyzer](../src/sentiment/analyzer.py) produced [five genuine news scores](../data/processed/sentiment.csv) across five tickers. Unavailable values remain distinct from neutral. No social sentiment or cutoff-aligned labeled sentiment rows are present. The dashboard separates sentiment and forecast direction.
-- **Completed — Position if explicitly mentioned.** The analyzer validates that any non-null position quotes the source, and the dashboard exposes this optional field. Missing explicit positions remain blank.
-- **Completed — Support and resistance.** The feature builder computes the previous 20 trading sessions’ lows and highs, excluding the current bar for these levels. The forecast CSV and dashboard expose the results.
-- **Partially completed — Visual report sorted by social mentions, sentiment score, and direction by exchange.** The dashboard supports HKEX and KRX filters and interactive column sorting. Social ranking has no genuine inputs, and the news pilot leaves five tickers unscored.
-- **Partially completed — Predict n+1 and check results using rigorous out-of-sample validation.** [Training](../src/prediction/train.py) uses date-grouped expanding validation with strict label cutoffs and an untouched price holdout. [Metrics](../data/processed/evaluation_metrics.csv) cover 450 holdout rows per method. Macro MAPE was 2.6814% for prior-close, 2.7643% for Ridge, and 2.8271% for Random Forest. Forecasts exist for all ten stocks and use price-only inputs. [Forecast ledger](../src/prediction/prospective.py) can compare later completed closes, and the first archived file contains no genuinely prospective forecasts.
-- **Blocked — Price prediction based on at least two sentiment sources.** There are zero cutoff-aligned labeled sentiment rows. The candidate variants are implemented and remain untrained. The five scores are display context only. [Model manifest](../models/prediction_manifest.json)
-- **Not implemented — GitHub or GitLab deliverable.** A local Git repository exists. There were no commits, tracked files, or repository pushes at audit time. Publication awaits approval.
-- **Partially completed — Reproduction details, verified actor IDs, and requested Apify/Exa token handoff.** Local launch and API setup are documented in the [README](../README.md). [Source feasibility](source_feasibility.md) identifies public actors and blocks. There are no actor IDs actually used for scraping and no credential handoff. Share credentials only through a supervisor-approved private process or recipient-owned keys.
-- **Not implemented — Submission email and referenced Tavily.** No email was sent. The submission line references Tavily, while the technical requirements designate Exa for news. Clarify Tavily's intended deliverable before submission.
-- **Partially completed — Submit within five to seven days.** The audit documents work completed. The assignment receipt date and actual submission date were not established, so deadline compliance cannot yet be verified.
+The following sections preserve earlier investigation and approval scope. The final matrix and Phase 10 updates reflect the latest verified state.
 
 ## Final bounded social-source investigation
 
