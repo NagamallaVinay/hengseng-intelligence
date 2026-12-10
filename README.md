@@ -2,22 +2,25 @@
 
 This project forecasts the next trading session's closing price for five HKEX stocks and five KRX stocks. Phase 5 evaluates price-based forecasts and retains the prior-close baseline if validation favors it. Sentiment collection remains separate until time-aligned data support evaluation. Two compliant social sources per exchange remain unresolved.
 
+## Architecture
+
+- `frontend/` is the React and Vite dashboard. The seven pages consume the localhost FastAPI service in `backend/`, which reads saved research artifacts.
+- `src/ingestion/` normalizes prices, news, and social records. `src/sentiment/` validates and caches scores. `src/features/` aligns available observations to trading-session cutoffs. `src/prediction/` handles training, evaluation, and frozen forecasts, with `pipeline.py` coordinating those stages.
+- `app.py` is the separate Streamlit dashboard. The enterprise launcher starts only FastAPI and React.
+
 ## Local setup
 
-Use Python 3.11. From the project root in PowerShell, run the following to reproduce the local environment and install dependencies when needed.
+Use Windows PowerShell, Python 3.11, and Node.js 20.19+ on 20.x or Node.js 22.12 and newer with npm. From the repository root:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+Push-Location frontend
+npm.cmd ci
+Pop-Location
 ```
 
-Use `.env.example` as the template for a local `.env`. The environment checker also accepts credentials from the process environment or an external file via `--env-file`. Process environment values take precedence. The requirements pin the tested Windows Python 3.11 environment.
-
-```powershell
-.\.venv\Scripts\python.exe scripts/check_environment.py --online
-```
-
-The checker prints import status, variable presence, and optional HTTPS reachability. After the supervisor configures fresh credentials, `--verify-credentials` adds read-only Apify account and Gemini model metadata checks. Exa is limited to HTTPS reachability in this checker. See [source feasibility](reports/source_feasibility.md) for provider findings.
+The dashboard and offline pipeline need no provider credentials. For a separately approved provider run, copy `.env.example` to the ignored root `.env` if needed. Set only the relevant `APIFY_TOKEN`, `EXA_API_KEY`, or `GEMINI_API_KEY`. `GEMINI_MODEL` is optional. Keep provider credentials out of frontend environment files, source control, and logs. The environment checker can report presence without contacting providers when run without `--online`.
 
 ## Phase 2B ingestion
 
@@ -74,37 +77,55 @@ The approved Gemini pilot scored five of the 19 collected articles in one free-t
 
 See the [Phase 5 project plan](PROJECT_PLAN.md#phase-5-checkpoint) for historical news feasibility, authorization, and the difference between retrospectively scored archives and prospective evaluation.
 
-## Phase 9 enterprise dashboard
+## Start the enterprise dashboard
 
-The React workspace uses a read-only local FastAPI service. It reads existing research artifacts and shows unavailable values when artifacts are missing. The Market Overview includes an exchange filter, indexed completed closes, a news sentiment heatmap, and a sortable watchlist. The top navigation saves Light, Dark, or System in the browser. The Data Sources view lists assignment requirements and their current status.
-
-Use Python 3.11 and either Node 20.19+ on the 20.x line or Node 22.12 and newer. From the repository root, open two PowerShell terminals.
-
-**Backend**
+Run this once the dependencies above are installed:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\start-dashboard.ps1
+```
+
+Open [HengSeng Intelligence](http://127.0.0.1:5173). The launcher checks ports 8000 and 5173 and waits for both local servers to respond. Press **Ctrl+C** in the launch terminal to stop the processes started by the script. From a separate terminal, you can also create an empty file named `stop` at the path printed by the launcher. If a port is already in use, stop its server from the terminal that started it. Startup errors point to local logs when available. The launcher uses installed dependencies and saved artifacts.
+
+For manual startup, run the backend from the repository root in one terminal:
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-The API exposes a local OpenAPI schema and a health endpoint. [OpenAPI schema](http://127.0.0.1:8000/openapi.json) · [Health endpoint](http://127.0.0.1:8000/api/health)
-
-**Frontend**
+In a second terminal, start the frontend from the repository root:
 
 ```powershell
 Set-Location frontend
-npm ci
-npm run dev
+npm.cmd run dev
 ```
 
-Open the [enterprise dashboard](http://127.0.0.1:5173). To test the production build locally, run `npm run build` and `npm run preview` from `frontend/`, then open the [preview](http://127.0.0.1:4173).
+[API health](http://127.0.0.1:8000/api/health) and the [OpenAPI schema](http://127.0.0.1:8000/openapi.json) are available locally. To serve the production build, use `npm.cmd run build` followed by `npm.cmd run preview` in `frontend/` and open the [preview](http://127.0.0.1:4173).
 
-Run Python tests from the repository root with `.\.venv\Scripts\python.exe -m pytest tests backend/tests`. From `frontend/`, run `npm test`, `npm run typecheck`, and `npm run build`. Run `npx playwright install chromium` once, then use `npm run test:browser` to check the app against the local API. Playwright can use the existing servers or start both with the repository's virtual environment.
+## Automated tests
 
-All seven enterprise pages read the local API. Market Overview shows the latest completed close by exchange. Market Explorer sorts and ranks the ten-stock universe, and Stock Analysis opens directly at `/stocks/<ticker>`. Sentiment Intelligence separates saved news scores, social coverage, and cutoff-aligned training rows. Price Forecasts distinguishes frozen forecasts from historical holdout predictions and reports actuals only when a completed target-session close is saved. Model Performance shows validation and holdout results independently. Data Sources reports saved artifacts and assignment gaps.
+From the repository root, with Google Chrome installed for browser tests:
 
-The enterprise API reads existing forecast files and frozen snapshots. It never generates a forecast when artifacts are missing. Saved model and provider artifacts are local and ignored by Git. The assignment still has open social coverage, cutoff-aligned sentiment evaluation, sentiment-driven prediction, and submission requirements. [Assignment compliance audit](reports/assignment_compliance.md)
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+Push-Location frontend
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+$browserResults = Join-Path $env:TEMP ("hengseng-browser-" + [guid]::NewGuid())
+npm.cmd run test:browser -- --output "$browserResults"
+Pop-Location
+git diff --check
+```
+
+Browser tests reuse the local dashboard servers if they are running. Otherwise, Playwright starts both. Keep the saved research artifacts in place for the interactive chart and forecast assertions. Use a fresh output directory to keep browser results outside the synced project folder.
+
+## Assignment coverage
+
+**Available.** All seven dashboard pages, ten read-only API endpoints, ten tracked stocks, the Exa news pilot, saved Gemini news scores, chronological price-only evaluation, and a frozen forecast ledger. The dashboard reads the available artifacts and shows missing states when a checkout lacks them.
+
+**Outstanding.** Two approved social sources per exchange, the required ten-day social sample, cutoff-aligned sentiment coverage, sentiment-driven evaluation, and verified closing prices for the remaining frozen targets. Submission, the repository link, and Tavily scope and credential handoff also remain pending. [Assignment compliance audit](reports/assignment_compliance.md)
 
 ## Phase 6 dashboard
 
@@ -122,23 +143,18 @@ Generated data and model artifacts are ignored by Git. Run the ingestion, featur
 
 The [assignment compliance audit](reports/assignment_compliance.md) maps each requirement to evidence and records the remaining social, news-scoring, and submission gaps.
 
-### Architecture and installation
+### Offline replay
 
-- `src/ingestion/` reads provider data and stores separate price, news, and social files.
-- `src/sentiment/` validates multilingual scores and caches completed requests in SQLite. `src/features/` builds daily, cutoff-aligned inputs.
-- `src/prediction/` contains training, holdout evaluation, offline forecasts, and the prospective ledger. `pipeline.py` runs these stages, and `app.py` reads their saved outputs.
-
-Use Python 3.11. Install with `python -m venv .venv` followed by `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. For approved integrations, copy `.env.example` to an ignored local `.env` if one does not already exist. Supply `APIFY_TOKEN`, `EXA_API_KEY`, and `GEMINI_API_KEY` only for the provider stages you are authorized to run. Keep the template values blank. Rotate any exposed credentials and share replacements only through the approved private channel.
-
-### End-to-end execution
+For an authorized rebuild, copy the saved data to a separate directory so the dashboard inputs and cache stay intact. Run from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe pipeline.py --offline
-.\.venv\Scripts\python.exe pipeline.py --offline --freeze-forecasts
-.\.venv\Scripts\python.exe -m src.prediction.prospective compare
+$replay = Join-Path $env:TEMP ("hengseng-replay-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $replay | Out-Null
+Copy-Item -LiteralPath .\data -Destination $replay -Recurse
+.\.venv\Scripts\python.exe pipeline.py --offline --data-dir (Join-Path $replay 'data') --models-dir (Join-Path $replay 'models')
 ```
 
-Offline mode rebuilds scores from saved results and cache, generates daily features, trains and evaluates eligible models, writes forecasts, and produces `data/processed/pipeline_report.md`. It uses no external APIs. Use the first command for a rebuild and the second when you intend to add a timestamped forecast snapshot. `--output-dir` and `--models-dir` support an isolated reproduction run.
+This reads the copied artifacts and cache, rebuilds features, trains and evaluates eligible models, and writes forecasts and a pipeline report inside the replay directory. It makes no provider calls. Use `--freeze-forecasts` only for a deliberate new snapshot. The existing ledger comparison command is `.\.venv\Scripts\python.exe -m src.prediction.prospective compare`.
 
 For a supervisor-approved live run, choose `--online --approval-reference "<actual approval>"` and explicitly select each requested stage. `--refresh-prices` refreshes completed price bars. `--collect-news` requires an approved `--news-budget-usd`, and `--news-limit` bounds results per ticker. A social actor requires `--social-config`, a single `--ticker`, source permission and schema references, and an approved `--social-max-charge-usd`. Use `--social-export` with a permitted local file for an offline social import. Gemini requires `--gemini-requests` and `--gemini-free-tier-confirmed`. For approval limited to specific records, pass `--gemini-allowlist` with a JSON array of `[ticker, source_type, source, record_id]` keys. The Phase 7 news proposal is on hold.
 
