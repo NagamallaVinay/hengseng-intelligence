@@ -126,7 +126,7 @@ Browser tests reuse the local dashboard servers if they are running. Otherwise, 
 
 **Available.** All seven dashboard pages, ten read-only API endpoints, ten tracked stocks, the Exa news pilot, saved Gemini news scores, chronological price-only evaluation, and a frozen forecast ledger. The dashboard reads the available artifacts and shows missing states when a checkout lacks them.
 
-**Outstanding.** Two approved social sources per exchange, the required ten-day social sample, cutoff-aligned sentiment coverage, sentiment-driven evaluation, and verified closing prices for the remaining frozen targets. Submission, the repository link, and Tavily scope and credential handoff also remain pending. [Assignment compliance audit](reports/assignment_compliance.md)
+**Outstanding.** Two approved social sources per exchange, the required ten-day social sample, cutoff-aligned sentiment coverage, and sentiment-driven evaluation. Submission, the repository link, and Tavily scope and credential handoff also remain pending. [Assignment compliance audit](reports/assignment_compliance.md)
 
 ## Phase 6 dashboard
 
@@ -163,7 +163,19 @@ For a supervisor-approved live run, choose `--online --approval-reference "<actu
 
 The price-only pipeline selects a model using chronological validation MAPE. Its final holdout uses 450 identical rows per method. The naive prior-close forecast scored 2.681% macro MAPE, Ridge 2.764%, and Random Forest 2.827%. The baseline was selected. No model used news or social sentiment because cutoff-aligned labeled coverage is zero.
 
-The ledger records the actual UTC freeze time, stores independently named files with checksums, and calls a forecast prospective only when it is frozen after the source-session cutoff and before the next exchange session opens. Late snapshots remain labeled separately. Comparison uses the exact target trading date and requires a completed close observed by comparison time. Local time and checksums do not provide external attestation. The initial ten archived forecasts were already past target-session open, and no prospective result has been observed.
+The ledger records the actual UTC freeze time, stores independently named files with checksums, and calls a forecast prospective only when it is frozen after the source-session cutoff and before the next exchange session opens. Late snapshots remain labeled separately. Comparison uses the exact target trading date and requires a completed close observed by comparison time. Local time and checksums do not provide external attestation. The initial ten archived forecasts were already past target-session open. The subsequent five KRX forecasts were genuinely prospective, and all five now have matched outcomes.
+
+### Frozen forecast outcomes
+
+Phase 10D matched all 15 frozen price-only baseline forecasts to completed Yahoo Finance closes. Five KRX forecasts for December 9 were genuinely prospective. Their MAE was **KRW 11,040**, RMSE **KRW 18,622.67**, MAPE **2.389%**, and directional accuracy **0/5**. This is one session across five stocks and provides limited evidence of forward accuracy. The forecasts use the prior close as the predicted price, so flat is correct only when the actual close is unchanged. HKEX after-open and KRX retrospective outcomes are reported separately.
+
+Reproduce the comparison from the saved local bars and original immutable snapshots:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.prediction.prospective compare --summary data/processed/frozen_outcome_metrics.csv
+```
+
+The [per-stock comparison](data/processed/prospective_comparisons.csv), [outcome report](reports/frozen_forecast_outcomes.html), and Yahoo historical data under `data/raw/closing_snapshots/` are local artifacts. Retrieval used completed Yahoo daily `Close` with `auto_adjust=False`. The collected bars retained real retrieval timestamps and matched the frozen price basis. Approved social sources, social sentiment coverage, and sentiment-driven evaluation remain outstanding.
 
 ### Actors and unresolved scope
 

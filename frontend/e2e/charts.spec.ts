@@ -76,12 +76,26 @@ test("close-only histories keep the line chart and disable candlesticks", async 
 });
 
 test("forecast timing, outcome and stock filters use matched closes only", async ({ page }) => {
+  const data = page.waitForResponse((response) => response.url().includes("/api/forecasts?") && response.ok());
   await page.goto("/forecasts");
+  const rows: { timing: string; actual_close: number | null; outcome_status: string }[] = await (await data).json();
   const ledger = page.getByRole("table", { name: "Saved forecast ledger" });
   await expect(ledger.getByText(/Retrospective \/ after target close/)).toBeVisible();
   await page.getByLabel("Forecast view").selectOption("prospective");
   await expect(ledger.getByText(/Prospective \/ before target open/)).toBeVisible();
-  await expect(page.getByText("No matched forecast outcomes for this selection.")).toBeVisible();
+  for (const [filter, label] of [["prospective", "Prospective"], ["after_target_open_nonprospective", "After target open"]]) {
+    await page.getByLabel("Forecast view").selectOption(filter);
+    const matches = rows.filter((row) => row.timing === filter
+      && row.outcome_status === "matched_completed_close" && row.actual_close !== null);
+    const chart = page.getByRole("figure", { name: new RegExp(`Matched forecast prices for ${label}`) });
+    if (matches.length) {
+      await expect(chart).toBeVisible();
+      await expect(ledger.getByText("Evaluated", { exact: true })).toHaveCount(matches.length);
+    } else {
+      await expect(chart).toHaveCount(0);
+      await expect(page.getByText("No matched forecast outcomes for this selection.")).toBeVisible();
+    }
+  }
   await page.getByLabel("Forecast view").selectOption("retrospective_after_target_close");
   await page.getByLabel("Evaluation", { exact: true }).selectOption("matched_completed_close");
   await page.getByLabel("Ledger stock").selectOption("005930.KS");

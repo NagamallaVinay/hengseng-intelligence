@@ -5,7 +5,7 @@ import pytest
 
 from pipeline import parse_args
 from src.ingestion.common import load_stocks
-from src.prediction.prospective import compare_forecasts, freeze_forecasts, read_snapshot
+from src.prediction.prospective import compare_forecasts, freeze_forecasts, read_snapshot, summarize_outcomes
 
 
 @pytest.mark.parametrize("flags", [
@@ -71,6 +71,40 @@ def test_comparison_uses_exact_session_and_only_completed_outcomes(tmp_path, sam
     assert matched.actual_close.tolist() == [105]
     assert matched.abs_error.tolist() == [3]
     assert matched.abs_percentage_error.iloc[0] == pytest.approx(300 / 105)
+
+
+
+def test_saved_verified_snapshots_match_and_score_flat_outcomes(tmp_path, sample_forecast):
+    stocks = load_stocks()
+    ledger, snapshots = tmp_path / "ledger", tmp_path / "closing_snapshots"
+    saved, _ = freeze_forecasts(sample_forecast.assign(latest_completed_close=102.0), ledger, stocks, "2026-12-07T09:00Z")
+    original = saved.read_bytes()
+    snapshots.mkdir()
+    bar = {
+        "ticker": "0700.HK", "exchange": "HKEX", "currency": "HKD", "timezone": "Asia/Hong_Kong",
+        "trading_date": "2026-12-08", "close": 102, "retrieved_at_utc": "2026-12-08T08:16Z",
+        "provider_quote_at_utc": "2026-12-08T08:01Z", "verification": "historical_yahoo_daily_close",
+    }
+    path = snapshots / "close.csv"
+
+    def compare(row, as_of="2026-12-09T01:00Z"):
+        pd.DataFrame([row]).to_csv(path, index=False)
+        return compare_forecasts(ledger, tmp_path / "prices", stocks, as_of, closing_dir=snapshots)
+
+    assert compare(bar).outcome_status.item() == "awaiting_completed_close"
+    later = {**bar, "retrieved_at_utc": "2026-12-09T00:30Z"}
+    assert compare(later, as_of="2026-12-09T00:15Z").outcome_status.item() == "awaiting_completed_close"
+    assert compare({**later, "trading_date": "2026-12-07"}).outcome_status.item() == "awaiting_completed_close"
+    flat = compare(later)
+    assert flat.actual_direction.item() == flat.predicted_direction.item() == "neutral"
+    assert flat.direction_correct.item()
+    assert summarize_outcomes(flat).direction_accuracy_pct.item() == 100
+    quote = {**bar, "verification": "post_cutoff_yahoo_bar_and_regular_quote", "close": 103}
+    assert compare({**quote, "provider_quote_at_utc": "2026-12-08T07:59Z"}).outcome_status.item() == "awaiting_completed_close"
+    moved = compare(quote)
+    assert moved.actual_direction.item() == "bullish" and not moved.direction_correct.item()
+    assert summarize_outcomes(moved).mae.item() == 1
+    assert saved.read_bytes() == original
 
 
 def test_snapshot_rejects_target_that_skips_next_session(tmp_path, sample_forecast):

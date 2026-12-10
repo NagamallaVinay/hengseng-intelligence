@@ -2,6 +2,13 @@
 
 Audited 8 December 2026 against the complete text of [assignment.docx](../assignment.docx). The file is UTF-8 text with a `.docx` filename. The result is a working price-only research application with a small Exa news pilot. The required social inputs and sentiment-based price model are outstanding.
 
+## Phase 10D outcome verification
+
+- **Prospective outcomes verified.** All five KRX forecasts for the December 9, 2026 session matched the exact completed Yahoo Finance closes. MAE was KRW 11,040, RMSE KRW 18,622.67, MAPE 2.389%, and directional accuracy 0/5. This single-session price-only baseline sample has limited power to establish predictive performance.
+- **Late categories kept separate.** All five December 8 HKEX after-open entries matched with MAE HKD 2.832, RMSE HKD 4.659, and MAPE 2.089%. All five December 8 KRX retrospective entries matched with MAE KRW 8,500, RMSE KRW 16,178.69, and MAPE 1.275%. Both groups had 0/5 directional accuracy. A flat forecast is correct only when the actual close equals the frozen reference close.
+- **Provenance.** The ten new Yahoo daily closes were received on December 10, 2026 from 18:57:54 through 18:58:02 UTC. The target date, exchange calendar, symbol, currency, timezone, and prior-close price basis were checked using unadjusted daily `Close` (`auto_adjust=False`). Five December 8 KRX results retain their original verified observations. The original forecast JSON files and checksums are unchanged. [Per-stock comparisons](../data/processed/prospective_comparisons.csv). [Category metrics](../data/processed/frozen_outcome_metrics.csv)
+- **Outstanding assignment scope.** Social source authorization, collection, cutoff-aligned sentiment coverage, and sentiment-driven evaluation remain unresolved. The earlier phase observations below document what was available at those checkpoints.
+
 ## Phase 8 update
 
 - **Partially completed — News sentiment across ten tickers.** The three approved requests produced five new scores. The project has ten validated article scores across nine tickers. Hyundai Motor has no score. Eight approved articles remain unscored, and the held-back HSBC article remains excluded. Labeled training rows still contain no cutoff-aligned sentiment.
